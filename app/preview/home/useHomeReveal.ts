@@ -8,104 +8,104 @@ export type RevealOptions = {
   order: number
 }
 
-const SELECTOR = "[data-reveal]"
-const EASING = "cubic-bezier(.22, 1, .36, 1)"
-const DURATION = { text: 660, frame: 780, line: 800 }
-const STAGGER_MS = 110
+function smooth(value: number) {
+  const x = Math.min(1, Math.max(0, value))
+  return x * x * (3 - 2 * x)
+}
 
 export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabled: boolean) {
   useEffect(() => {
     const root = container.current
+    if (!root || !enabled) return
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    if (!root || !enabled || motion.matches || !("IntersectionObserver" in window) || !Element.prototype.animate) return
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>(
+      ".demigod-home > :is(.home-hero, .home-section, .home-ending)"
+    ), section => {
+      const hero = section.classList.contains("home-hero")
+      const ending = section.classList.contains("home-ending")
+      const elements = ending ? [section] : Array.from(
+        section.querySelectorAll<HTMLElement>(hero ? ".hero-content" : "[data-reveal]")
+      )
+      return {
+        section, hero, ending,
+        items: elements.map(element => ({
+          element,
+          delay: Math.min(3, Number(element.dataset.revealOrder) || 0) * .04,
+          direction: element.dataset.revealFrom,
+          frame: element.dataset.reveal === "frame",
+          previous: NaN,
+        })),
+      }
+    })
+    const firstSection = root.querySelector<HTMLElement>(".home-about")
+    if (!firstSection) return
+    const viewport = firstSection
+    let request = 0
 
-    const targets = Array.from(root.querySelectorAll<HTMLElement>(SELECTOR))
-    const pending = new Set<HTMLElement>()
-    const animations = new Map<HTMLElement, { animation: Animation; willChange: string }>()
-
-    function finish(element: HTMLElement) {
-      const running = animations.get(element)
-      element.dataset.revealState = "done"
-      pending.delete(element)
-      observer.unobserve(element)
-      if (running) {
-        animations.delete(element)
-        running.animation.cancel()
-        element.style.willChange = running.willChange
+    function draw() {
+      request = 0
+      if (motion.matches) return
+      // Read layout before writing styles. The CSS minimum uses svh, independent of mobile toolbars.
+      const bounds = scenes.map(scene => scene.section.getBoundingClientRect())
+      const height = parseFloat(getComputedStyle(viewport).minHeight) || window.innerHeight
+      const updates = []
+      for (const [index, scene] of scenes.entries()) {
+        const { top, bottom } = bounds[index]
+        const exit = scene.ending ? 0 : smooth((.74 - bottom / height) / .38)
+        for (const item of scene.items) {
+          const { element, frame, delay } = item
+          let enter = scene.hero ? 1 : smooth((.74 - top / height - delay) / .40)
+          // Cards below the first screen of a tall grid enter as their own row arrives.
+          if (frame && enter > 0 && exit < 1) {
+            let y = top
+            for (let node: HTMLElement | null = element; node && node !== scene.section; node = node.offsetParent as HTMLElement | null) {
+              y += node.offsetTop
+            }
+            enter = Math.min(enter, smooth((1 - y / height - delay) / .26))
+          }
+          // Negative progress is entry, zero is the reading position, positive is exit.
+          const progress = Math.round((exit + enter - 1) * 1000) / 1000
+          if (progress === item.previous) continue
+          item.previous = progress
+          updates.push({ item, progress })
+        }
+      }
+      for (const { item: { element, direction }, progress } of updates) {
+        const amount = Math.abs(progress)
+        const side = direction === "left" ? -1 : direction === "right" ? 1 : 0
+        // Offset some of the native scroll travel to keep the handoff near the center.
+        const shift = progress < 0 ? (direction === "bottom" ? 6 : 11) : 5
+        element.style.setProperty("--reveal", String(1 - amount))
+        element.style.setProperty("--shift-x", (side * Math.max(0, -progress) * 4) + "vw")
+        element.style.setProperty("--shift-y", (shift * progress) + "svh")
+        element.toggleAttribute("data-hidden-by-scroll", amount === 1)
       }
     }
 
-    function reveal(element: HTMLElement, immediate = false) {
-      if (immediate) {
-        finish(element)
-        return
-      }
-      if (!pending.delete(element)) return
-      observer.unobserve(element)
-      const preset = element.dataset.reveal as keyof typeof DURATION
-      const order = Math.max(0, Number(element.dataset.revealOrder) || 0)
-      const willChange = element.style.willChange
-      const from = preset === "line"
-        ? { opacity: 0, scale: "0 1" }
-        : { opacity: 0, translate: "var(--home-reveal-x, 0px) var(--home-reveal-y, 18px)" }
-      const to = preset === "line" ? { opacity: 1, scale: "1 1" } : { opacity: 1, translate: "0px 0px" }
-      element.dataset.revealState = "running"
-      element.style.willChange = preset === "line" ? "opacity, scale" : "opacity, translate"
-      try {
-        const animation = element.animate([from, to], {
-          duration: DURATION[preset] ?? DURATION.text,
-          delay: Math.min(order, 3) * STAGGER_MS,
-          easing: EASING,
-          fill: "both",
-        })
-        animations.set(element, { animation, willChange })
-        void animation.finished.then(() => {
-          if (animations.get(element)?.animation === animation) finish(element)
-        }).catch(() => {})
-      } catch {
-        element.style.willChange = willChange
-        finish(element)
-      }
+    function schedule() {
+      if (!request && !motion.matches) request = requestAnimationFrame(draw)
     }
-
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) reveal(entry.target as HTMLElement)
-        else if (entry.boundingClientRect.bottom < 0) reveal(entry.target as HTMLElement, true)
-      }
-    }, { rootMargin: "0px 0px -48px 0px", threshold: 0 })
-
-    root.dataset.homeMotion = "enabled"
-    for (const element of targets) {
-      const rect = element.getBoundingClientRect()
-      // Keep restored positions and deep links visible instead of hiding painted content.
-      if (rect.top < window.innerHeight || element.contains(document.activeElement)) {
-        element.dataset.revealState = "done"
-        continue
-      }
-      element.dataset.revealState = "pending"
-      pending.add(element)
-      observer.observe(element)
+    function configure() {
+      root?.toggleAttribute("data-home-motion", !motion.matches)
+      schedule()
     }
-
-    const onFocus = (event: FocusEvent) => {
-      const element = event.target instanceof Element ? event.target.closest<HTMLElement>(SELECTOR) : null
-      if (element && root.contains(element)) reveal(element, true)
-    }
-    const showAll = () => {
-      observer.disconnect()
-      for (const element of targets) finish(element)
-      delete root.dataset.homeMotion
-    }
-    const onMotionChange = () => { if (motion.matches) showAll() }
-    root.addEventListener("focusin", onFocus)
-    motion.addEventListener("change", onMotionChange)
-
+    const observer = new ResizeObserver(schedule)
+    for (const { section } of scenes) observer.observe(section)
+    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("resize", schedule)
+    motion.addEventListener("change", configure)
+    configure()
     return () => {
-      showAll()
-      for (const element of targets) delete element.dataset.revealState
-      root.removeEventListener("focusin", onFocus)
-      motion.removeEventListener("change", onMotionChange)
+      cancelAnimationFrame(request)
+      observer.disconnect()
+      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("resize", schedule)
+      motion.removeEventListener("change", configure)
+      root.removeAttribute("data-home-motion")
+      for (const { items } of scenes) for (const { element } of items) {
+        element.removeAttribute("data-hidden-by-scroll")
+        for (const name of ["--reveal", "--shift-x", "--shift-y"]) element.style.removeProperty(name)
+      }
     }
   }, [container, enabled])
 }

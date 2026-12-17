@@ -92,7 +92,7 @@ export default async function PreviewHomePage() {
       </section>
 
       <section className="home-section home-cases" id="case-studies">
-        <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more ›</Link></div>
+        <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more â€ş</Link></div>
         <div className="case-grid">
           {content.caseStudies.map((item, i) => (
             <MediaCard
@@ -144,18 +144,20 @@ export default async function PreviewHomePage() {
         </div>
       </section>
 
-      <section className="home-section home-contact" id="contact">
-        <Heading>Contact me</Heading>
-        <p className="contact-eyebrow" data-reveal="text">{content.contact.eyebrow}</p>
-        <a className="contact-mail" href={"mailto:"+content.contact.email} data-reveal="text" data-reveal-order={1}>{content.contact.email}</a>
-      </section>
-      <footer className="home-footer">
-        <img src="/home/demigod-wordmark.svg" alt="DEMIGOD" data-reveal="text" />
-        <div className="footer-bottom" data-reveal="text" data-reveal-order={1}>
-          <div className="footer-socials"><a href="https://www.linkedin.com/in/michal-okon/" target="_blank" rel="noopener noreferrer">in</a><a href="https://dribbble.com/Michal_Okon" target="_blank" rel="noopener noreferrer">◉</a><a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">Bē</a></div>
-          <p>© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
-        </div>
-      </footer>
+      <div className="home-ending" id="contact">
+        <section className="home-section home-contact">
+          <Heading>Contact me</Heading>
+          <p className="contact-eyebrow" data-reveal="text">{content.contact.eyebrow}</p>
+          <a className="contact-mail" href={"mailto:"+content.contact.email} data-reveal="text" data-reveal-order={1}>{content.contact.email}</a>
+        </section>
+        <footer className="home-footer">
+          <img src="/home/demigod-wordmark.svg" alt="DEMIGOD" data-reveal="text" />
+          <div className="footer-bottom" data-reveal="text" data-reveal-order={1}>
+            <div className="footer-socials"><a href="https://www.linkedin.com/in/michal-okon/" target="_blank" rel="noopener noreferrer">in</a><a href="https://dribbble.com/Michal_Okon" target="_blank" rel="noopener noreferrer">â—‰</a><a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">BÄ“</a></div>
+            <p>Â© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
+          </div>
+        </footer>
+      </div>
     </main>
   </HomeExperience>
 }
