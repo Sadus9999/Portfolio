@@ -57,7 +57,7 @@
   [data-home-motion] .home-track .service-grid {
     display: grid;
     grid-template-columns: minmax(0,1fr);
-    place-items: center;
+    place-items: stretch center;
     margin: 0;
     gap: 0;
     isolation: isolate;
@@ -131,12 +131,12 @@
 }
 @media screen and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
   [data-home-motion] .home-track .service-grid {
-    display: flex;
-    flex-direction: column;
+    grid-auto-rows: 1fr;
     gap: 1.8svh;
   }
   [data-home-motion] .home-track .service-card {
     display: grid;
+    grid-area: auto;
     grid-template-columns: 30% 1fr;
     align-items: center;
     width: 100%;

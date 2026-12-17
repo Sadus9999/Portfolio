@@ -202,14 +202,12 @@
 .home-about { padding-bottom: clamp(72px, 7vw, 180px); }
 .home-center-cta { display: flex; margin: clamp(26px, 3vw, 80px) auto 0; width: max-content; }
 
-/* Service cards keep the desktop's staggered alignment. */
+/* Service cards share the height of the tallest description. */
 .home-services { padding-bottom: clamp(65px, 6vw, 180px); }
-.service-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--tile-gap); align-items: start; }
+.service-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--tile-gap); align-items: stretch; }
 .service-card {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
 }
-.service-card:nth-child(1) { margin-top: 7.6%; }
-.service-card:nth-child(3) { margin-top: 14.6%; }
 .demigod-home .service-info { padding: clamp(24px,1.9vw,58px) clamp(24px,1.9vw,58px) clamp(28px,3vw,80px); }
 .demigod-home .service-info h3 { margin-bottom: clamp(12px,1.25vw,24px); font-size: clamp(24px,1.875vw,46px); }
 .demigod-home .service-info p { font-size: clamp(16px,1.40625vw,32px); }
@@ -422,7 +420,7 @@
   .home-about,.home-services,.home-cases,.home-works,.home-capabilities { padding-bottom:65px; }
   .home-center-cta { margin-top:32px; }
   .service-grid,.case-grid { display:flex; flex-direction:column; gap:22px; align-items:stretch; }
-  .service-card:nth-child(1),.service-card:nth-child(3) { margin-top:0; }
+  .service-grid { display:grid; grid-template-columns: 1fr; grid-auto-rows: 1fr; }
   .demigod-home .service-info { min-height:0; padding:24px; }
   .demigod-home .service-info h3 { font-size:24px; }
   .demigod-home .service-info p { font-size:16px; }
