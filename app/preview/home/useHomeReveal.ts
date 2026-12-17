@@ -46,54 +46,73 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const panel = track.querySelector<HTMLElement>(":scope > .home-section") ?? track
       const works = panel.classList.contains("home-works")
       const cards = Array.from(panel.querySelectorAll<HTMLElement>("[data-reveal=frame]"))
-      const steps = works ? cards.length + 1 : Math.max(0, cards.length - 1)
-      track.style.setProperty("--steps", String(steps))
-      return { track, panel, works, cards, steps, step: -1, active: false }
+      const capabilities = panel.classList.contains("home-capabilities")
+      // One extra stop on the finished mosaic. The third gesture leaves Experience.
+      const steps = works ? cards.length + 2 : capabilities ? 2 : Math.max(0, cards.length - 1)
+      return { track, panel, works, cards, steps, step: 0, active: false }
     })
     let request = 0
+    let previousY = window.scrollY
+    let returning = false
+
     function measure() {
       const height = parseFloat(getComputedStyle(scenes[1].panel).minHeight) || innerHeight
       return scenes.map(scene => {
         const { top, height: total } = scene.track.getBoundingClientRect()
-        const distance = scene.steps ? total - scene.panel.offsetHeight : 0
-        return { scene, top, height, distance, total }
+        return { scene, top, height, total }
       })
     }
-    function stops() {
-      const max = document.documentElement.scrollHeight - innerHeight
-      const points: number[] = []
-      for (const { scene, top, height, distance, total } of measure()) {
-        const start = scrollY + top
-        for (let i = 0; i <= scene.steps; i++) points.push(start + distance * i / (scene.steps || 1))
-        // Preserve a reading stop for oversized CMS content and short landscape displays.
-        let y = start + distance
-        const end = start + total - height
-        while (end - y > 8) {
-          y = Math.min(end, y + height * .74)
-          points.push(y)
-        }
+    function setStep(scene: typeof scenes[number], step: number) {
+      scene.step = step
+      if (scene.works || scene.cards.length) showCards(scene.panel, step, scene.cards, scene.works)
+    }
+    function reverse() {
+      if (motion.matches || returning) return
+      returning = true
+      root?.setAttribute("data-returning", "")
+      typing.finish()
+      for (const scene of scenes) {
+        if (scene.track.getBoundingClientRect().top < innerHeight) setStep(scene, scene.steps)
       }
-      return points.map(y => Math.min(max, Math.max(0, Math.round(y))))
+    }
+    function next() {
+      // Card steps never add invisible spacer heights to the document.
+      const max = document.documentElement.scrollHeight - innerHeight
+      const rows = measure()
+      for (const { scene, top, height, total } of rows) {
+        if (top > 3) return Math.min(max, Math.round(scrollY + top))
+        if (top + total < height - 3) continue
+        if (scene.step < scene.steps) {
+          setStep(scene, scene.step + 1)
+          return null
+        }
+        const remaining = top + total - height
+        if (remaining > 8) return Math.min(max, scrollY + Math.min(remaining, height * .74))
+      }
+      return max
     }
     function draw() {
       request = 0
       if (motion.matches) return
-      for (const { scene, top, height, distance, total } of measure()) {
-        const { track, panel, steps, works, cards } = scene
+      const y = window.scrollY
+      if (y < previousY - .5) reverse()
+      if (y > previousY + .5 && returning) {
+        returning = false
+        root?.removeAttribute("data-returning")
+      }
+      previousY = y
+      for (const { scene, top, height, total } of measure()) {
+        const { track, panel } = scene
         const active = top < height * .61 && top + total > height * .39
-        const step = distance > 0 ? Math.max(0, Math.min(steps, Math.floor(-top / distance * steps + .74))) : 0
-        if (scene.step !== step) {
-          scene.step = step
-          if (steps || cards.length) showCards(panel, step, cards, works)
-        }
         if (scene.active !== active) {
           scene.active = active
           track.toggleAttribute("data-current", active)
-          if (active) {
+          if (active && !returning) {
+            setStep(scene, 0)
             const text = panel.querySelector<HTMLElement>(".home-statement")
             if (text) typing.play(text, 1950, 260)
             panel.querySelectorAll<HTMLElement>(".capabilities-grid > div").forEach((col, i) =>
-              typing.play(col, 960, 1940 + i * 230))
+              typing.play(col, 860, 2310 + i * 960))
           }
         }
         const exit = Math.min(1, Math.max(0, 1 - (top + total) / height))
@@ -107,26 +126,36 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       if (!request && !motion.matches) request = requestAnimationFrame(draw)
     }
     function configure() {
+      returning = false
+      root?.removeAttribute("data-returning")
       root?.toggleAttribute("data-home-motion", !motion.matches)
       typing.finish()
       for (const scene of scenes) {
-        scene.step = -1
         scene.active = false
         scene.track.removeAttribute("data-current")
-        for (const item of scene.panel.querySelectorAll<HTMLElement>("[inert]")) item.inert = false
+        if (motion.matches) {
+          for (const item of scene.panel.querySelectorAll<HTMLElement>("[inert]")) item.inert = false
+        } else setStep(scene, 0)
       }
+      // Switching from the stacked SSR layout can move an anchor upward on mobile.
+      // Establish the initial position before treating any movement as a reverse gesture.
+      previousY = window.scrollY
       draw()
     }
-    const stop = sectionScroll(stops, motion)
+    const stop = sectionScroll(next, reverse, motion)
     const observer = new ResizeObserver(schedule)
     for (const { track } of scenes) observer.observe(track)
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     motion.addEventListener("change", configure)
     configure()
-    // Hydration adds the sticky scroll distances above deep links.
+    // Re-align deep links after the motion layout is enabled.
     const anchor = scenes.find(({ track }) => track.id && "#" + track.id === location.hash)
-    if (anchor && !motion.matches) anchor.track.scrollIntoView({ behavior: "instant" })
+    if (anchor && !motion.matches) {
+      anchor.track.scrollIntoView({ behavior: "instant" })
+      previousY = window.scrollY
+      draw()
+    }
     return () => {
       stop()
       cancelAnimationFrame(request)
@@ -136,6 +165,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       motion.removeEventListener("change", configure)
       typing.dispose()
       root.removeAttribute("data-home-motion")
+      root.removeAttribute("data-returning")
       for (const { track } of scenes) {
         track.removeAttribute("data-current")
         for (const item of track.querySelectorAll<HTMLElement>("[inert]")) item.inert = false
