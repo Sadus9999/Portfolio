@@ -147,15 +147,22 @@
   display: flex;
   align-items: center;
   gap: clamp(20px, 2vw, 60px);
-  background: rgba(15,8,30,.28);
-  -webkit-backdrop-filter: blur(7.5px) saturate(135%);
-  backdrop-filter: blur(7.5px) saturate(135%);
-  border: 0;
-  box-shadow: none;
 }
 .home-header::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(ellipse at 56% -55%, rgba(143,84,240,.16), transparent 70%);
+  /* Fade the backdrop alone so navigation and focus rings stay sharp. */
+  content: "";
+  position: absolute;
+  inset: 0 0 -35%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 56% -55%, rgba(143,84,240,.14), transparent 70%),
+    rgba(5,3,12,.58);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  --header-fade: linear-gradient(to bottom, #000 42%, #000e 55%, #0008 70%, #0002 86%, transparent);
+  -webkit-mask-image: var(--header-fade);
+  mask-image: var(--header-fade);
 }
 .home-logo { flex-shrink: 0; width: clamp(166px, 13vw, 420px); display: block; }
 .home-logo img { width: 100%; height: auto; }
