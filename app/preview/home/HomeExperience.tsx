@@ -15,7 +15,7 @@ export const HomeIntroContext = createContext<{
   onIntroComplete: () => void
 } | null>(null)
 
-function hasSeenIntro() {
+export function hasSeenIntro() {
   try {
     if (document.cookie.split(";").some(cookie => cookie.trim() === `${INTRO_SESSION_COOKIE}=${INTRO_SESSION_VALUE}`)) return true
   } catch {
@@ -28,7 +28,7 @@ function hasSeenIntro() {
   }
 }
 
-function rememberIntro() {
+export function rememberIntro() {
   try {
     const secure = window.location.protocol === "https:" ? "; Secure" : ""
     document.cookie = `${INTRO_SESSION_COOKIE}=${INTRO_SESSION_VALUE}; Path=/; SameSite=Lax${secure}`

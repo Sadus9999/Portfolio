@@ -1,13 +1,11 @@
 import type { Metadata } from "next"
-import { cookies } from "next/headers"
 import Link from "next/link"
 import { loadGallery } from "@/lib/r2"
 import { loadSiteContent } from "@/lib/site-content"
-import PlanetSequence from "./PlanetSequence"
+import WebGLHero from "./WebGLHero"
 import MobileMenu from "./MobileMenu"
 import MediaCard from "./MediaCard"
 import HomeExperience from "./HomeExperience"
-import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
 import "./design.css"
 import "./home.css"
 
@@ -45,9 +43,7 @@ export default async function PreviewHomePage() {
   ]
   const works = content.featuredWorkIds.length ? selected : originalFigmaWorks
   const h = content.hero
-  const session = await cookies()
-  const introEnabled = h.introEnabled && session.get(INTRO_SESSION_COOKIE)?.value !== INTRO_SESSION_VALUE
-  return <HomeExperience introEnabled={introEnabled}>
+  return <HomeExperience introEnabled={false}>
     <main className="demigod-home">
       <header className="home-header">
         <Link href="/preview/home" className="home-logo" aria-label="DEMIGOD homepage">
@@ -63,7 +59,7 @@ export default async function PreviewHomePage() {
       </header>
 
       <section className="home-hero" id="top">
-        <PlanetSequence base={h.sequenceBase} first={h.firstFrame} last={h.lastFrame} introEnd={h.autoplayEnd} initialFrame={introEnabled ? h.firstFrame : h.autoplayEnd}/>
+        <WebGLHero introEnabled={h.introEnabled} />
         <div className="hero-content">
           <p className="hero-note hero-note-left">{h.leftNote}</p>
           <p className="hero-note hero-note-right">{h.rightNote}</p>
