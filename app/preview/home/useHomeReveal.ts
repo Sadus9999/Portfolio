@@ -80,6 +80,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       return { track, panel, update, works: !!button, cards: cards.length, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
+    const planet = hero.querySelector<HTMLElement>(".dg-hero-host")!
     const contact = root.querySelector<HTMLElement>(".home-ending")!
     const contactHeading = contact.querySelector<HTMLElement>(".home-section-heading h2")!
     let request = 0
@@ -149,8 +150,21 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         offset += (joins[i + 1] ?? 0) * .38 - joins[i] * .62
         const fade = next && (next.scene.cards || next.scene.works) && !next.scene.peak
           ? clamp((next.top / vh - .24) / .58) : 1
-        const visibility = String(fade * fade * (3 - 2 * fade))
+        const opacity = fade * fade * (3 - 2 * fade)
+        const visibility = String(opacity)
         if (panel.style.getPropertyValue("--outgoing") !== visibility) panel.style.setProperty("--outgoing", visibility)
+        if (track.id === "about") {
+          // The renderer reads the host rect. Hold its camera at one Hero height,
+          // then move the fixed canvas with About, including the return path.
+          const exitY = Math.min(0, stickyY + offset)
+          const light = clamp(1 + exitY / (vh * .65))
+          const alpha = Math.min(opacity, light * light * (3 - 2 * light))
+          // Release the host once hidden so its IntersectionObserver pauses WebGL.
+          const hold = alpha > 0 ? Math.max(0, -top) : 0
+          planet.style.setProperty("--planet-hold", hold + "px")
+          planet.style.setProperty("--planet-y", Math.max(-vh, exitY) + "px")
+          planet.style.setProperty("--planet-light", String(alpha))
+        }
         // Contact is in normal flow. Keep it and Experience moving together on both passes.
         if (!next && top <= -distance) {
           const gap = Math.max(0, row.after + contactInset - vh * .1)
