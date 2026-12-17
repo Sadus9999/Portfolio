@@ -40,7 +40,12 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       if (motion.matches) return
       const rows = scenes.map(scene => {
         const { top, height } = scene.track.getBoundingClientRect()
-        return { scene, top, height, size: scene.panel.offsetHeight }
+        const { panel } = scene
+        const first = panel.firstElementChild as HTMLElement
+        const last = panel.lastElementChild as HTMLElement
+        const size = panel.offsetHeight
+        return { scene, top, height, size, travel: Math.max(0, height - size),
+          before: first.offsetTop, after: size - last.offsetTop - last.offsetHeight }
       })
       // A stable viewport keeps the timeline still when mobile browser controls collapse.
       const vh = hero.offsetHeight || innerHeight
@@ -48,28 +53,46 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       contactProgress = contactTop >= vh ? 0 : Math.max(contactProgress, clamp(1 - contactTop / vh))
       contact.style.setProperty("--arrival", String(contactProgress))
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
-      for (const { scene, top, height, size } of rows) {
+      let nextCentre = 0
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i]
+        const { scene, top, height, size, travel: distance } = row
         const { track, panel } = scene
-        const distance = Math.max(0, height - size)
-        // Remember the furthest reveal until the section leaves below the viewport.
-        // On return distribute the remaining travel over the whole panel instead of pinning again.
-        if (top >= vh) scene.peak = 0
-        else scene.peak = Math.min(height, Math.max(scene.peak, -top))
-        const origin = Math.min(0, distance - scene.peak)
+        const prev = rows[i - 1]
+        const next = rows[i + 1]
+        // Neighbours share the same interval between their pinned centres on the way back.
+        // Clip the interval at the actual turning point, including a partial reveal.
+        const end = prev ? prev.size + prev.travel / 2 : vh
+        const start = height + nextCentre
+        scene.peak = top >= end ? 0 : Math.min(start, Math.max(scene.peak, -top))
+        const exit = clamp((scene.peak - distance) / size)
+        const centre = Math.min(scene.peak, distance * (1 - exit / 2))
+        nextCentre = centre
         const stickyY = Math.max(top, Math.min(0, top + distance))
-        const returnY = origin + (vh - origin) * clamp((top + scene.peak) / (vh + scene.peak))
-        const offset = scene.peak > 0 && top > -height && top < vh ? returnY - stickyY : 0
+        let offset = 0
+        if (scene.peak > 0 && top > -scene.peak && top < end) {
+          const entering = top < -centre
+          const t = entering ? (scene.peak + top) / (scene.peak - centre)
+            : (top + centre) / (end + centre)
+          const origin = Math.max(-size, Math.min(0, distance - scene.peak))
+          const y = entering ? origin * (1 - t) : (prev?.size ?? vh) * t
+          // Take up unused padding between panels, keeping a clear gutter around the artwork.
+          const padding = entering ? row.after + (next?.before ?? 0) : row.before + (prev?.after ?? 0)
+          const tighten = Math.min(vh * .18, Math.max(0, padding - vh * .09) / 2)
+          const paired = entering ? next && scene.peak >= height : prev
+          offset = y - stickyY + (paired ? (entering ? 1 : -1) * tighten * Math.sin(Math.PI * t) : 0)
+        }
         const shift = offset.toFixed(2) + "px"
         if (panel.style.getPropertyValue("--return-offset") !== shift) panel.style.setProperty("--return-offset", shift)
 
-        const heading = top >= vh ? 0 : Math.max(scene.heading, clamp(1 - top / (.65 * vh)))
+        const heading = top >= end ? 0 : Math.max(scene.heading, clamp(1 - top / (.65 * vh)))
         if (heading !== scene.heading) {
           scene.heading = heading
           track.style.setProperty("--enter", String(heading))
         }
         // Tall panels need all their content revealed before their first lines scroll away.
         const travel = size > vh + 2 ? Math.min(distance * .6, vh * .25) : distance * .62
-        const p = top >= vh ? 0 : Math.max(scene.progress, clamp((vh * .14 - top) / (vh * .14 + travel)))
+        const p = top >= end ? 0 : Math.max(scene.progress, clamp((vh * .14 - top) / (vh * .14 + travel)))
         if (scene.progress !== p) {
           scene.progress = p
           scene.render(p)
