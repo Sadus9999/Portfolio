@@ -18,6 +18,13 @@
     padding: 0;
     width: max-content;
   }
+  [data-home-motion] #portfolio :is(.home-section-heading,.home-works-title span) {
+    transform: translate(calc(var(--dx) * var(--open)), calc(var(--dy) * var(--open)))
+      scale(calc(1 + var(--zoom) * var(--open)));
+  }
+  [data-home-motion] #portfolio .home-section-heading {
+    align-items: center;
+  }
   [data-home-motion] #portfolio .home-section-heading h2 {
     font-size: clamp(9px,.86cqw,18px);
     margin-bottom: .65cqw;
@@ -40,7 +47,10 @@
   }
   [data-home-motion] #portfolio .home-works-title span:last-child {
     opacity: calc(var(--enter) * 3 - 2);
-    translate: 0 calc((1 - var(--enter)) * 120%);
+    /* Move around BEST before settling onto its baseline. */
+    --side: min(var(--open), .28, 1 - var(--open));
+    --drop: min(3 * var(--open), 1 - var(--open));
+    translate: calc(8em * var(--side)) calc((1 - var(--enter)) * 120% + 1.2em * var(--drop));
   }
   [data-home-motion] #portfolio .works-grid {
     position: relative;

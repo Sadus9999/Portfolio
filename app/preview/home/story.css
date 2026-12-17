@@ -26,7 +26,7 @@
   }
   .home-track { --travel: 110svh; scroll-margin-top: 0; }
   #about.home-track { --travel: 85svh; }
-  #portfolio.home-track { --travel: 220svh; }
+  #portfolio.home-track { --travel: 290svh; }
   .home-track:has(.home-capabilities) { --travel: 145svh; }
   /* Reserve the same anchor positions before hydration. Never reposition the window. */
   @media (scripting: enabled) {
@@ -39,6 +39,8 @@
     display: block;
     height: var(--travel);
   }
+  [data-home-motion] .home-track:has(.home-capabilities) { z-index: 1; pointer-events: none; }
+  [data-home-motion] .home-capabilities > * { pointer-events: auto; }
   [data-home-motion] .home-about .home-statement[data-writing] { text-shadow: none; }
   [data-home-motion] .home-track > section {
     position: sticky;

@@ -22,17 +22,36 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const button = panel.querySelector<HTMLElement>(".works-cta")
       const services = panel.classList.contains("home-services")
       const writers = Array.from(panel.querySelectorAll<HTMLElement>(".home-statement, .capabilities-grid > div"), typing.writer)
-      function render(p: number) {
-        if (button) portfolio(cards, button, p, portrait.matches)
-        else if (cards.length) stack(cards, p, services)
-        const lead = writers.length > 1 ? .36 : 1
-        writers.forEach((write, i) => write(i === 0 ? clamp(p / lead)
-          : clamp((p - lead) / (1 - lead) * (writers.length - 1) - i + 1)))
+      const intro = button ? Array.from(panel.querySelectorAll<HTMLElement>(".home-section-heading, .home-works-title span")) : []
+      function layoutTitle() {
+        if (!button) return
+        const grid = button.parentElement!
+        const large = Math.min(grid.offsetWidth * (portrait.matches ? .16 : .085), grid.offsetHeight * .2)
+        // Each word starts centred on its own line and ends at its natural inline baseline.
+        intro.forEach((item, i) => {
+          const parent = item.offsetParent as HTMLElement
+          const x = item.offsetLeft + (parent === panel ? 0 : parent.offsetLeft)
+          const y = item.offsetTop + (parent === panel ? 0 : parent.offsetTop)
+          const dx = grid.offsetLeft + grid.offsetWidth / 2 - x - item.offsetWidth / 2
+          const dy = grid.offsetTop + grid.offsetHeight / 2 + [-1.22, -.26, .55][i] * large - y - item.offsetHeight / 2
+          item.style.setProperty("--dx", dx + "px")
+          item.style.setProperty("--dy", dy + "px")
+          item.style.setProperty("--zoom", String(i ? large / item.offsetHeight - 1 : .55))
+        })
       }
-      return { track, panel, render, progress: -1, peak: 0, heading: -1 }
+      function render(p: number) {
+        if (button) {
+          const dock = clamp((p - .13) / .16)
+          track.style.setProperty("--open", String(1 - dock * dock * (3 - 2 * dock)))
+          portfolio(cards, button, clamp((p - .31) / .69), portrait.matches)
+        } else if (cards.length) stack(cards, p, services)
+      }
+      const type = typing.sequence(writers)
+      return { track, panel, render, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const contact = root.querySelector<HTMLElement>(".home-ending")!
+    const contactHeading = contact.querySelector<HTMLElement>(".home-section-heading h2")!
     let contactProgress = 0
     let request = 0
     function draw() {
@@ -50,6 +69,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       // A stable viewport keeps the timeline still when mobile browser controls collapse.
       const vh = hero.offsetHeight || innerHeight
       const contactTop = contact.getBoundingClientRect().top
+      const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       contactProgress = contactTop >= vh ? 0 : Math.max(contactProgress, clamp(1 - contactTop / vh))
       contact.style.setProperty("--arrival", String(contactProgress))
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
@@ -66,7 +86,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         const start = height + nextCentre
         scene.peak = top >= end ? 0 : Math.min(start, Math.max(scene.peak, -top))
         const exit = clamp((scene.peak - distance) / size)
-        const centre = Math.min(scene.peak, distance * (1 - exit / 2))
+        const centre = Math.min(scene.peak, next ? distance * (1 - exit / 2) : distance)
         nextCentre = centre
         const stickyY = Math.max(top, Math.min(0, top + distance))
         let offset = 0
@@ -82,6 +102,12 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const paired = entering ? next && scene.peak >= height : prev
           offset = y - stickyY + (paired ? (entering ? 1 : -1) * tighten * Math.sin(Math.PI * t) : 0)
         }
+        // Contact is in normal flow. Keep it and Experience moving together on both passes.
+        if (!next && top <= -distance) {
+          const gap = Math.max(0, row.after + contactInset - vh * .1)
+          offset = Math.max(0, Math.min(gap, (size - contactTop) * .85, contactTop * 1.6))
+        }
+        scene.type(top >= end ? "reset" : top <= -distance ? "finish" : top <= vh * .32 ? "play" : "wait")
         const shift = offset.toFixed(2) + "px"
         if (panel.style.getPropertyValue("--return-offset") !== shift) panel.style.setProperty("--return-offset", shift)
 
@@ -108,12 +134,18 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         scene.progress = -1
         scene.peak = 0
         scene.heading = -1
+        scene.type(motion.matches ? "finish" : "reset")
         if (motion.matches) scene.render(1)
+        else scene.layoutTitle()
       }
       draw()
     }
-    const observer = new ResizeObserver(schedule)
+    const observer = new ResizeObserver(() => {
+      if (!motion.matches) for (const scene of scenes) scene.layoutTitle()
+      schedule()
+    })
     for (const { track } of scenes) observer.observe(track)
+    for (const word of root.querySelectorAll(".home-works-title span")) observer.observe(word)
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     motion.addEventListener("change", configure)
@@ -126,6 +158,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       window.removeEventListener("resize", schedule)
       motion.removeEventListener("change", configure)
       portrait.removeEventListener("change", configure)
+      for (const scene of scenes) scene.type("finish")
       typing.dispose()
       root.removeAttribute("data-home-motion")
       for (const scene of scenes) scene.render(1)

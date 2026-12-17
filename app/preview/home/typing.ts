@@ -28,7 +28,34 @@ export function createTyping() {
       }
     }
   }
-  return { writer, dispose() {
+  // Only the text runs on a clock. Stopping the scroll never pauses a sentence.
+  function sequence(writers: Array<(progress: number) => void>) {
+    let frame = 0
+    let state = "idle"
+    return (action: "play" | "finish" | "reset" | "wait") => {
+      if (!writers.length || action === "wait" || action === state) return
+      if (action === "play" && state !== "reset") return
+      state = action
+      cancelAnimationFrame(frame)
+      if (action !== "play") {
+        writers.forEach(write => write(action === "finish" ? 1 : 0))
+        return
+      }
+      const start = performance.now()
+      const lead = writers.length > 1 ? 1250 : 1850
+      function tick(now: number) {
+        const elapsed = Math.max(0, now - start)
+        writers.forEach((write, i) => {
+          const p = i ? (elapsed - lead) / 520 - (i - 1) : elapsed / lead
+          write(Math.min(1, Math.max(0, p)))
+        })
+        if (elapsed < lead + (writers.length - 1) * 520) frame = requestAnimationFrame(tick)
+        else state = "finish"
+      }
+      frame = requestAnimationFrame(tick)
+    }
+  }
+  return { writer, sequence, dispose() {
     if (hidden) CSS.highlights.delete("dg-unwritten")
   } }
 }
