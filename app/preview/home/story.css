@@ -54,7 +54,7 @@
   }
   [data-home-motion] .home-track .home-section-heading { padding-block: 0 clamp(20px,4svh,64px); }
   [data-home-motion] .home-track .home-heading-row { align-items: baseline; }
-  [data-home-motion] .home-track :is(.service-grid,.case-grid) {
+  [data-home-motion] .home-track .service-grid {
     display: grid;
     grid-template-columns: minmax(0,1fr);
     place-items: center;
@@ -62,29 +62,100 @@
     gap: 0;
     isolation: isolate;
   }
-  [data-home-motion] .home-track :is(.service-card,.case-card) {
+  [data-home-motion] .home-track .service-card {
     grid-area: 1 / 1;
     margin: 0;
     translate: var(--x) calc((1 - var(--alpha)) * 12%);
-    scale: calc(var(--size) * (.8 + .2 * var(--alpha)));
+    scale: calc(.8 + .2 * var(--alpha));
     opacity: var(--alpha);
     transition: box-shadow .25s;
   }
   [data-home-motion] .home-track .service-card { width: min(31.7cqw, 56svh); }
   [data-home-motion] .home-track .service-info { min-height: 0; }
-  [data-home-motion] .home-track .case-card {
-    width: min(43cqw, 72svh);
-    --media-card-ratio: 1.18;
+  [data-home-motion] .home-cases {
+    width: min(100%, max(780px, 131svh) + 2 * var(--page-gutter));
+    margin-inline: auto;
   }
-  [data-home-motion] .case-card:not([data-front],:hover,:focus-visible) .media-card-caption { opacity: 0; }
+  [data-home-motion] .home-cases .case-card {
+    opacity: var(--alpha);
+    translate: 0 calc((1 - var(--alpha)) * 36px);
+  }
+  [data-home-motion] .case-card > img {
+    scale: calc(1.16 - .16 * var(--alpha));
+  }
 }
 @media screen and (prefers-reduced-motion: no-preference) and (max-width: 900px) {
-  [data-home-motion] .home-track .case-card { width: min(92cqw, 60svh); --media-card-ratio: .84; }
   [data-home-motion] .home-track .service-card { width: min(94cqw, 74svh); }
   [data-home-motion] .home-track .service-info { padding: clamp(16px, 3svh, 26px); }
-  [data-home-motion] .home-track :is(.service-card,.case-card) {
+  [data-home-motion] .home-track .service-card {
     translate: 0 calc((1 - var(--alpha)) * 26% - var(--age) * 6%);
     scale: calc(.8 + .2 * var(--alpha) - var(--age) * .065);
   }
   [data-home-motion] .home-track .home-section-heading { padding-bottom: 6svh; }
+}
+
+@media (min-width: 701px) {
+  .home-cases .case-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    align-items: start;
+    margin-inline: 0;
+    gap: clamp(14px,2cqw,32px);
+  }
+  .home-cases .case-card { grid-column: auto; }
+  .home-cases .case-card-0 { margin-top: 11.57%; }
+  .home-cases .case-card-2 { margin-top: 64.36%; }
+  .home-cases .home-heading-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .home-cases .home-heading-row > a {
+    width: auto;
+    height: auto;
+    margin: 0 1.2cqw 2svh 0;
+    align-self: flex-end;
+  }
+}
+@media screen and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] .home-cases .case-grid {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    gap: 1.8svh;
+  }
+  [data-home-motion] .home-cases .case-card {
+    width: 90%;
+    min-height: 19svh;
+    --media-card-ratio: auto;
+  }
+  [data-home-motion] .home-cases .case-card-1 { align-self: center; min-height: 23svh; }
+  [data-home-motion] .home-cases .case-card-2 { align-self: flex-end; }
+  [data-home-motion] .home-cases .home-section-heading { padding-bottom: 1svh; }
+  [data-home-motion] .home-cases .home-heading-row > a {
+    margin: 0;
+    height: 44px;
+    justify-content: flex-end;
+  }
+}
+.home-cases .media-card-caption {
+  align-items: flex-end;
+  min-height: 0;
+  background: linear-gradient(transparent, rgb(15 1 45 / .86));
+  padding-top: 30px;
+}
+.home-cases .media-card-title { line-height: 30px; }
+.home-cases .case-card:is(:hover,:focus-visible) .media-card-chevron {
+  background: var(--dng-accent-hover);
+  box-shadow: var(--dng-glow);
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  /* Reserve the description's height, keeping the resting title level with the arrow. */
+  .home-cases .media-card-copy { transition: translate .32s ease; }
+  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-copy {
+    translate: 0 calc(100% - 30px);
+  }
+  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-title {
+    transform: none;
+  }
 }

@@ -55,14 +55,13 @@ export function stack(cards: HTMLElement[], p: number, services: boolean) {
   const time = p * cards.length
   cards.forEach((card, i) => {
     const alpha = clamp(time - i)
-    const age = Math.max(0, time - i - 1)
     reveal(card, alpha)
-    const x = services ? (i - Math.max(0, time - 1) / 2) * 105
-      : -85 * clamp(age) + 170 * clamp(age - 1)
+    // Case studies enter their own grid cells in CMS order.
+    if (!services) return
+    const age = Math.max(0, time - i - 1)
+    const x = (i - Math.max(0, time - 1) / 2) * 105
     card.style.setProperty("--x", (x + 25 * (1 - alpha)) + "%")
     card.style.setProperty("--age", String(age))
-    card.style.setProperty("--size", String(services ? 1 : 1 - .43 * clamp(age)))
     card.style.zIndex = String(i + 1)
-    card.toggleAttribute("data-front", age < .5)
   })
 }

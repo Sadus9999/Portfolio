@@ -32,6 +32,11 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <div className="home-section-heading"><h2 data-reveal="text">{children}</h2><div className="home-divider" data-reveal="line" data-reveal-order={1} /></div>
 }
 
+const caseDescriptions: Record<string, string> = {
+  luisa: "An online boutique for exploring collections and shopping by look.",
+  corporate: "A corporate site showcasing packaging machinery and production lines.",
+}
+
 export default async function PreviewHomePage() {
   const content = await loadSiteContent()
   const gallery = await loadGallery().catch(() => ({ items: [] }))
@@ -111,7 +116,7 @@ export default async function PreviewHomePage() {
                 href={item.href}
                 image={item.image}
                 title={item.title}
-                description={item.description}
+                description={item.description?.trim() || caseDescriptions[item.id] || item.category}
                 reveal={{ from: (["left", "top", "right"] as const)[i % 3], order: i % 3 }}
               />
             ))}
