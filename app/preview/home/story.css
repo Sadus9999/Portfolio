@@ -1,0 +1,199 @@
+@import "./portfolio.css";
+::highlight(dg-unwritten) { color: transparent; text-shadow: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] .hero-content {
+    opacity: calc(1 - var(--departure) * 1.95);
+    translate: 0 calc(var(--departure) * 23svh);
+  }
+  [data-home-motion] .hero-note { translate: 0 calc(var(--departure) * -11.5svh); }
+  [data-home-motion] .home-ending :is(.contact-eyebrow,.contact-mail,.home-footer) {
+    opacity: calc(var(--arrival) * 2 - var(--delay,0));
+    translate: 0 calc((1 - var(--arrival)) * 6svh);
+  }
+  [data-home-motion] .contact-mail { --delay: .4; }
+  [data-home-motion] .home-footer { --delay: .8; }
+  [data-home-motion] .home-ending .home-contact { position: relative; overflow: clip; }
+  [data-home-motion] .home-contact::before {
+    content: "";
+    position: absolute;
+    inset: 18% 0 5%;
+    pointer-events: none;
+    background: radial-gradient(ellipse 32% 1px, #fff, #b080ff80 30%, transparent),
+      radial-gradient(ellipse 28% 22%, #9a5aff60, transparent);
+    opacity: calc(4 * var(--arrival) * (1 - var(--arrival)));
+    translate: calc((var(--arrival) - .5) * 90%) 0;
+  }
+  .home-track { --travel: 110svh; scroll-margin-top: 0; }
+  #about.home-track { --travel: 85svh; }
+  #portfolio.home-track { --travel: 290svh; }
+  .home-track:has(.home-capabilities) { --travel: 145svh; }
+  /* Reserve the same anchor positions before hydration. Never reposition the window. */
+  @media (scripting: enabled) {
+    .home-content:not([data-home-motion]) .home-track {
+      min-height: calc(100svh + var(--travel));
+    }
+  }
+  [data-home-motion] .home-track::after {
+    content: "";
+    display: block;
+    height: var(--travel);
+  }
+  [data-home-motion] .home-track:has(.home-capabilities) { z-index: 1; pointer-events: none; }
+  [data-home-motion] .home-capabilities > * { pointer-events: auto; }
+  [data-home-motion] .home-about .home-statement[data-writing] { text-shadow: none; }
+  [data-home-motion] .home-track > section {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+    padding-block: var(--header-height) 4svh;
+    align-content: center;
+    container-type: inline-size;
+    translate: 0 var(--return-offset,0px);
+    opacity: calc(var(--enter,1) * 3);
+  }
+  [data-home-motion] .home-track .home-section-heading { padding-block: 0 clamp(20px,4svh,64px); }
+  [data-home-motion] .home-track .home-heading-row { align-items: baseline; }
+  [data-home-motion] .home-track .service-grid {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    place-items: stretch center;
+    margin: 0;
+    gap: 0;
+    isolation: isolate;
+  }
+  [data-home-motion] .home-track .service-card {
+    grid-area: 1 / 1;
+    margin: 0;
+    translate: var(--x) calc((1 - var(--alpha)) * 12%);
+    scale: calc(.8 + .2 * var(--alpha));
+    opacity: var(--alpha);
+    transition: box-shadow .25s;
+  }
+  [data-home-motion] .home-track .service-card { width: var(--four-columns); }
+  [data-home-motion] .home-track .service-info { min-height: 0; }
+  [data-home-motion] .service-card > img { max-height: 32svh; }
+  @media (min-width: 901px) {
+    [data-home-motion] .home-services .service-info { padding: clamp(16px,2.4svh,32px); }
+    [data-home-motion] .home-services .service-info p { font-size: clamp(16px,min(1.4vw,2.3svh),30px); }
+    [data-home-motion] .home-services .service-info h3 { font-size: clamp(20px,min(1.8vw,3.2svh),40px); }
+  }
+  [data-home-motion] .home-cases {
+    --case-height: min(calc((100cqw - 2 * var(--tile-gap)) / 3 * 1.31), 89svh - var(--header-height) - 48px);
+  }
+  [data-home-motion] .home-cases .case-card {
+    opacity: var(--alpha);
+    translate: 0 calc((1 - var(--alpha)) * 36px);
+  }
+  [data-home-motion] .case-card > img {
+    scale: calc(1.16 - .16 * var(--alpha));
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (max-width: 900px) {
+  [data-home-motion] .home-track .service-info { padding: clamp(16px, 3svh, 26px); }
+  [data-home-motion] .home-track .service-info h3 { font-size: 19px; }
+  [data-home-motion] .home-track .service-info p { font-size: 15px; }
+  [data-home-motion] .home-track .home-section-heading { padding-bottom: 6svh; }
+}
+
+@media (min-width: 701px) {
+  .home-cases .case-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    align-items: start;
+    margin-inline: 0;
+    gap: var(--tile-gap);
+  }
+  .home-cases .case-card { grid-column: auto; }
+  .home-cases .case-card-0 { margin-top: 11.57%; }
+  .home-cases .case-card-2 { margin-top: 64.36%; }
+  .home-cases .home-heading-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .home-cases .home-heading-row > a {
+    width: auto;
+    height: auto;
+    margin: 0 0 2svh;
+    align-self: flex-end;
+  }
+}
+@media screen and (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  /* Measured on the 511px high Figma row. Keep column widths independent of viewport height. */
+  [data-home-motion] .home-cases .case-card {
+    --media-card-ratio: auto;
+    min-height: max(170px, calc(var(--case-height) * .67));
+  }
+  [data-home-motion] .home-cases .case-card-0 { margin-top: calc(var(--case-height) * .088); }
+  [data-home-motion] .home-cases .case-card-1 { min-height: var(--case-height); }
+  [data-home-motion] .home-cases .case-card-2 { margin-top: calc(var(--case-height) * .225); }
+}
+@media screen and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] .home-track .service-grid {
+    grid-auto-rows: 1fr;
+    gap: 1.8svh;
+  }
+  [data-home-motion] .home-track .service-card {
+    display: grid;
+    grid-area: auto;
+    grid-template-columns: 30% 1fr;
+    align-items: center;
+    width: 100%;
+    min-height: 19svh;
+    translate: 0 calc((1 - var(--alpha)) * 24px);
+    scale: none;
+  }
+  [data-home-motion] .service-card > img { height: 100%; max-height: none; }
+  [data-home-motion] .home-track .service-info { padding: 12px; }
+  [data-home-motion] .home-track .service-info h3 { font-size: 16px; margin-bottom: 6px; }
+  [data-home-motion] .home-track .service-info p { font-size: 14px; line-height: 1.4; }
+  [data-home-motion] .home-cases .case-grid {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    gap: 1.8svh;
+  }
+  [data-home-motion] .home-cases .case-card {
+    width: 90%;
+    min-height: 19svh;
+    --media-card-ratio: auto;
+  }
+  [data-home-motion] .home-cases .case-card-1 { align-self: center; min-height: 23svh; }
+  [data-home-motion] .home-cases .case-card-2 { align-self: flex-end; }
+  [data-home-motion] .home-cases .home-section-heading { padding-bottom: 1svh; }
+  [data-home-motion] .home-cases .home-heading-row > a {
+    margin: 0;
+    height: 44px;
+    justify-content: flex-end;
+  }
+}
+.home-cases .media-card-caption {
+  align-items: flex-end;
+  min-height: 0;
+  background: linear-gradient(transparent, rgb(15 1 45 / .86));
+  padding-top: 30px;
+}
+.home-cases .media-card-title { line-height: 30px; }
+.home-cases .case-card:is(:hover,:focus-visible) .media-card-chevron {
+  background: var(--dng-accent-hover);
+  box-shadow: var(--dng-glow);
+}
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+  /* Reserve the description's height, keeping the resting title level with the arrow. */
+  .home-cases .media-card-copy { transition: translate .32s ease; }
+  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-copy {
+    translate: 0 calc(100% - 30px);
+  }
+  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-title {
+    transform: none;
+  }
+}
+
+@media screen and (max-width: 375px) and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] .home-track .home-statement { font-size: 20px; line-height: 1.45; }
+  [data-home-motion] .home-track .media-card-caption { padding: 12px; gap: 6px; }
+  [data-home-motion] .home-track .service-info { padding: 9px; }
+  [data-home-motion] .home-track .service-info h3 { font-size: 15px; }
+  [data-home-motion] .home-track .home-section-heading { padding-bottom: 2svh; }
+}

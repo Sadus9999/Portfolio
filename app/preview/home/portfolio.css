@@ -1,0 +1,109 @@
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] #portfolio .home-works {
+    display: grid;
+    grid-template-columns: 100%;
+    align-items: center;
+  }
+  [data-home-motion] #portfolio .home-works > * { grid-area: 1 / 1; }
+  [data-home-motion] #portfolio .home-section-heading,
+  [data-home-motion] #portfolio .home-works-title {
+    pointer-events: none;
+    z-index: 1;
+    align-self: start;
+    align-items: flex-start;
+    position: relative;
+    margin: 0;
+    padding: 0;
+    width: max-content;
+  }
+  [data-home-motion] #portfolio :is(.home-section-heading,.home-works-title span) {
+    transform: translate(calc(var(--dx) * var(--open)), calc(var(--dy) * var(--open)))
+      scale(calc(1 + var(--zoom) * var(--open)));
+  }
+  [data-home-motion] #portfolio .home-section-heading {
+    align-items: center;
+  }
+  [data-home-motion] #portfolio .home-section-heading h2 {
+    font-size: clamp(9px,min(.86cqw,1.45svh),18px);
+    margin-bottom: min(.65cqw,1svh);
+    opacity: calc(var(--enter) * 4);
+  }
+  [data-home-motion] #portfolio .home-divider {
+    width: 9.5cqw;
+    scale: clamp(0, var(--enter) * 3 - .5, 1) 1;
+  }
+  [data-home-motion] #portfolio .home-works-title {
+    top: 3.8%;
+    flex-direction: row;
+    align-items: baseline;
+    gap: .06em;
+    font-size: min(4.12cqw, 6.4svh);
+  }
+  [data-home-motion] #portfolio .home-works-title span {
+    line-height: 1;
+    opacity: calc(var(--enter) * 3 - 1);
+  }
+  [data-home-motion] #portfolio .home-works-title span:last-child {
+    opacity: calc(var(--enter) * 3 - 2);
+    /* Move around BEST before settling onto its baseline. */
+    --side: min(var(--open), .28, 1 - var(--open));
+    --drop: min(3 * var(--open), 1 - var(--open));
+    translate: calc(8em * var(--side)) calc((1 - var(--enter)) * 120% + 1.2em * var(--drop));
+  }
+  [data-home-motion] #portfolio .works-grid {
+    position: relative;
+    width: 100%;
+    height: min(67.13cqw, calc((96svh - var(--header-height)) / 1.08));
+    margin: 0;
+    display: block;
+  }
+  [data-home-motion] #portfolio :is(.work-tile,.works-cta) {
+    position: absolute;
+    margin: 0;
+    opacity: var(--alpha,0);
+    pointer-events: auto;
+  }
+  [data-home-motion] #portfolio .work-tile {
+    container: tile / size;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    scale: calc(.86 + .14 * var(--alpha));
+    translate: 0 calc((1 - var(--alpha)) * 8%);
+  }
+  [data-home-motion] #portfolio .work-tile::before { aspect-ratio: auto; }
+  [data-home-motion] #portfolio .works-cta {
+    top: 85.15%;
+    left: calc(8 * var(--column-step));
+    width: var(--four-columns);
+    translate: 0 calc(-50% * var(--alpha));
+    transition: background-color .25s, box-shadow .25s;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (max-width: 760px) and (orientation: portrait) {
+  [data-home-motion] #portfolio .works-grid { aspect-ratio: auto; height: min(164cqw, 74svh); }
+  [data-home-motion] #portfolio .home-works-title { top: 5%; font-size: 8cqw; }
+  [data-home-motion] #portfolio .home-divider { width: 30cqw; }
+  [data-home-motion] #portfolio .works-cta { left: 51.5%; width: 48.5%; top: 86.5%; font-size: 3cqw; }
+  [data-home-motion] #portfolio .media-card-caption { min-height: 0; padding: 8px; }
+  [data-home-motion] #portfolio .media-card-title { font-size: 12px; }
+}
+
+/* Preserve the full artwork when the viewport makes a tile unusually wide. */
+@container tile (aspect-ratio > 1.55) {
+  .work-tile-0 > img {
+    width: auto;
+    margin-inline: auto;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent);
+  }
+}
+@container tile (aspect-ratio > 2.15) {
+  .work-tile > img {
+    width: auto;
+    margin-inline: auto;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent);
+  }
+}
