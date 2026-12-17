@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { hasSeenIntro, rememberIntro } from "./HomeExperience"
+import { useContext, useEffect, useRef } from "react"
+import { FinishIntro, hasSeenIntro, rememberIntro } from "./HomeExperience"
 
 type HeroInstance = {
   ready: Promise<unknown>
@@ -24,6 +24,7 @@ declare global {
 const RENDERER_URL = "/home/demigod-hero-renderer.js"
 
 export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
+  const finish = useContext(FinishIntro)
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -33,35 +34,63 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
     if (!element) return
 
     let script: HTMLScriptElement | undefined
-    const skip = () => instance?.skip()
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    let pending = introEnabled && !hasSeenIntro() && !window.scrollY && !location.hash && !motion.matches
+    const content = element.closest(".home-content")
+    const recovered = () => content && getComputedStyle(content).visibility === "visible"
+    if (recovered()) pending = false
+    let timeout = 0
+    const release = (played: boolean) => {
+      pending = false
+      stopListening()
+      finish(played)
+    }
+    const ready = () => release(true)
+    const skip = () => {
+      if (!pending) return
+      instance?.skip()
+      release(false)
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Tab") skip()
     }
     const stopListening = () => {
+      window.clearTimeout(timeout)
+      element.removeEventListener("demigod:ready", ready)
+      motion.removeEventListener("change", skip)
       window.removeEventListener("scroll", skip)
       window.removeEventListener("keydown", onKey)
     }
     const onError = () => {
+      skip()
       script?.remove()
       console.error("DEMIGOD renderer failed to load")
     }
     const mount = () => {
       if (cancelled || instance || !window.DemigodHero) return
-      const skipIntro = !introEnabled || hasSeenIntro() || window.scrollY > 0 ||
-        !!location.hash || window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      instance = window.DemigodHero.mount(element, {
-        skipIntro,
-        motionBlur: true, // Full intro's shutter-style optical blur
-        introFull: true,  // Full geometry / intro quality
-        motion: true,     // Continuous planet + natural lightning flashes
-      })
-      if (!skipIntro) {
-        rememberIntro()
-        window.addEventListener("scroll", skip, { once: true })
-        window.addEventListener("keydown", onKey)
-        element.addEventListener("demigod:ready", stopListening, { once: true })
+      if (window.scrollY || location.hash || recovered()) skip()
+      try {
+        instance = window.DemigodHero.mount(element, {
+          skipIntro: !pending,
+          motionBlur: true,
+          introFull: true,
+          motion: true,
+        })
+        if (pending) rememberIntro()
+        void instance.ready.catch(onError)
+      } catch {
+        onError()
       }
     }
+
+    if (pending) {
+      // Listen before the renderer downloads. A late script must never cover a visible page.
+      timeout = window.setTimeout(skip, 15000)
+      window.addEventListener("scroll", skip, { once: true })
+      window.addEventListener("keydown", onKey)
+      motion.addEventListener("change", skip)
+      element.addEventListener("demigod:ready", ready, { once: true })
+    } else finish(false)
 
     if (window.DemigodHero) mount()
     else {
@@ -80,12 +109,11 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
     return () => {
       cancelled = true
       stopListening()
-      element.removeEventListener("demigod:ready", stopListening)
       script?.removeEventListener("load", mount)
       script?.removeEventListener("error", onError)
       instance?.destroy()
     }
-  }, [introEnabled])
+  }, [introEnabled, finish])
 
   return <div ref={host} className="dg-hero-host" aria-hidden="true" />
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { sectionScroll } from "./sectionScroll"
 import { useEffect } from "react"
 import type { RefObject } from "react"
 
@@ -32,14 +33,18 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           element,
           delay: Math.min(3, Number(element.dataset.revealOrder) || 0) * .04,
           direction: element.dataset.revealFrom,
+          depth: hero ? .30 : element.matches("h2, .home-divider") ? .32 :
+            element.dataset.reveal === "frame" ? .08 + .075 * (Number(element.dataset.revealOrder) || 0) : .15,
           frame: element.dataset.reveal === "frame",
           previous: NaN,
+          previousTravel: NaN,
         })),
       }
     })
     const firstSection = root.querySelector<HTMLElement>(".home-about")
     if (!firstSection) return
     const viewport = firstSection
+    const stopScroll = sectionScroll(scenes.map(scene => scene.section), viewport, motion)
     let request = 0
 
     function draw() {
@@ -51,7 +56,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const updates = []
       for (const [index, scene] of scenes.entries()) {
         const { top, bottom } = bounds[index]
-        const exit = scene.ending ? 0 : smooth((.74 - bottom / height) / .38)
+        const exit = scene.ending ? 0 : smooth((.74 - bottom / height) / (scene.hero ? .31 : .38))
         for (const item of scene.items) {
           const { element, frame, delay } = item
           let enter = scene.hero ? 1 : smooth((.74 - top / height - delay) / .40)
@@ -65,19 +70,22 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           }
           // Negative progress is entry, zero is the reading position, positive is exit.
           const progress = Math.round((exit + enter - 1) * 1000) / 1000
-          if (progress === item.previous) continue
+          // Hold the outgoing heading while the next layer moves into view.
+          const travel = Math.round(1000 * item.depth * Math.min(.72, Math.max(0, 1 - bottom / height))) / 1000
+          if (progress === item.previous && travel === item.previousTravel) continue
+          item.previousTravel = travel
           item.previous = progress
-          updates.push({ item, progress })
+          updates.push({ item, progress, travel })
         }
       }
-      for (const { item: { element, direction }, progress } of updates) {
+      for (const { item: { element, direction }, progress, travel } of updates) {
         const amount = Math.abs(progress)
         const side = direction === "left" ? -1 : direction === "right" ? 1 : 0
         // Offset some of the native scroll travel to keep the handoff near the center.
-        const shift = progress < 0 ? (direction === "bottom" ? 6 : 11) : 5
+        const shift = direction === "bottom" ? 4 : direction === "top" ? 16 : 10
         element.style.setProperty("--reveal", String(1 - amount))
         element.style.setProperty("--shift-x", (side * Math.max(0, -progress) * 4) + "vw")
-        element.style.setProperty("--shift-y", (shift * progress) + "svh")
+        element.style.setProperty("--shift-y", (travel * 100 + shift * Math.min(0, progress)) + "svh")
         element.toggleAttribute("data-hidden-by-scroll", amount === 1)
       }
     }
@@ -96,6 +104,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     motion.addEventListener("change", configure)
     configure()
     return () => {
+      stopScroll()
       cancelAnimationFrame(request)
       observer.disconnect()
       window.removeEventListener("scroll", schedule)

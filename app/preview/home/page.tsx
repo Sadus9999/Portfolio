@@ -1,3 +1,5 @@
+import { cookies } from "next/headers"
+import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { loadGallery } from "@/lib/r2"
@@ -43,7 +45,8 @@ export default async function PreviewHomePage() {
   ]
   const works = content.featuredWorkIds.length ? selected : originalFigmaWorks
   const h = content.hero
-  return <HomeExperience introEnabled={false}>
+  const introEnabled = h.introEnabled && (await cookies()).get(INTRO_SESSION_COOKIE)?.value !== INTRO_SESSION_VALUE
+  return <HomeExperience introEnabled={introEnabled}>
     <main className="demigod-home">
       <header className="home-header">
         <Link href="/preview/home" className="home-logo" aria-label="DEMIGOD homepage">
@@ -59,7 +62,7 @@ export default async function PreviewHomePage() {
       </header>
 
       <section className="home-hero" id="top">
-        <WebGLHero introEnabled={h.introEnabled} />
+        <WebGLHero introEnabled={introEnabled} />
         <div className="hero-content">
           <p className="hero-note hero-note-left">{h.leftNote}</p>
           <p className="hero-note hero-note-right">{h.rightNote}</p>
@@ -92,7 +95,7 @@ export default async function PreviewHomePage() {
       </section>
 
       <section className="home-section home-cases" id="case-studies">
-        <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more â€ş</Link></div>
+        <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more ›</Link></div>
         <div className="case-grid">
           {content.caseStudies.map((item, i) => (
             <MediaCard
@@ -153,8 +156,8 @@ export default async function PreviewHomePage() {
         <footer className="home-footer">
           <img src="/home/demigod-wordmark.svg" alt="DEMIGOD" data-reveal="text" />
           <div className="footer-bottom" data-reveal="text" data-reveal-order={1}>
-            <div className="footer-socials"><a href="https://www.linkedin.com/in/michal-okon/" target="_blank" rel="noopener noreferrer">in</a><a href="https://dribbble.com/Michal_Okon" target="_blank" rel="noopener noreferrer">â—‰</a><a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">BÄ“</a></div>
-            <p>Â© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
+            <div className="footer-socials"><a href="https://www.linkedin.com/in/michal-okon/" target="_blank" rel="noopener noreferrer">in</a><a href="https://dribbble.com/Michal_Okon" target="_blank" rel="noopener noreferrer">◉</a><a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">Bē</a></div>
+            <p>© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
           </div>
         </footer>
       </div>
