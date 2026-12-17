@@ -52,7 +52,6 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const contact = root.querySelector<HTMLElement>(".home-ending")!
     const contactHeading = contact.querySelector<HTMLElement>(".home-section-heading h2")!
-    let contactProgress = 0
     let request = 0
     function draw() {
       request = 0
@@ -70,8 +69,6 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const vh = hero.offsetHeight || innerHeight
       const contactTop = contact.getBoundingClientRect().top
       const contactInset = contactHeading.getBoundingClientRect().top - contactTop
-      contactProgress = contactTop >= vh ? 0 : Math.max(contactProgress, clamp(1 - contactTop / vh))
-      contact.style.setProperty("--arrival", String(contactProgress))
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
       let nextCentre = 0
       for (let i = rows.length - 1; i >= 0; i--) {

@@ -307,7 +307,6 @@
 /* Exact user-supplied cosmic landscape from Figma, not an invented gradient. */
 .home-contact {
   min-height: clamp(410px,31.9vw,1100px);
-  background-image: url("/home/contact-background.png");
   background-color: #000;
   background-size: cover;
   background-position: center bottom;
@@ -317,7 +316,6 @@
 .contact-eyebrow { color:#8260c9; font: 400 clamp(26px,3.125vw,88px) "Cinzel",serif; margin: clamp(16px,2vw,52px) 0 0; }
 .contact-mail { display: inline-block; font: 400 clamp(20px,4.4vw,145px) "Orbitron",sans-serif; letter-spacing:.05em; overflow-wrap:anywhere; line-height:1.25; }
 .home-footer { width:100%; display:flex; align-items:center; flex-direction:column; gap: clamp(20px,2vw,55px); padding: 0 var(--page-gutter) 32px; background: #000; border:0; }
-.home-footer > img { display:block; width:100%; max-width:none; height:auto; aspect-ratio:172/25; object-fit:contain; }
 .footer-bottom { display:flex; flex-direction:column; gap:12px; text-align:center; align-items:center; }
 .footer-socials { display:flex; gap:24px; font:700 clamp(14px,1.2vw,28px) "Inter",sans-serif; color:var(--violet); }
 .home-footer p { margin:0; color:#c1c1c1; font:400 clamp(10px,.75vw,17px)/1.6 "Inter",sans-serif; }
@@ -440,7 +438,6 @@
   .contact-eyebrow { font-size:24px; margin-top:16px; }
   .contact-mail { font-size:clamp(17px,4.6vw,24px); letter-spacing:0; }
   .home-footer { padding-bottom:25px; gap:16px; }
-  .home-footer > img { width:100%; }
   .home-footer p { font-size:9px; }
 }
 @media (prefers-reduced-motion:reduce) {

@@ -1,0 +1,161 @@
+.home-ending { position: relative; isolation: isolate; }
+.home-ending .home-contact { min-height: min(44svh, 31.9vw); }
+.home-ending .home-contact, .home-ending .home-footer { background: transparent; }
+.contact-sky {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 27%, black 70%, transparent 96%);
+}
+.contact-waves {
+  position: absolute;
+  inset: 4% -4% -4%;
+  background: url("/home/contact-background.png") center 48% / cover no-repeat;
+  translate: var(--pan-x,0) var(--pan-y,0);
+  transition: translate .8s ease-out;
+}
+.contact-dust { position: absolute; inset: 0; translate: calc(var(--pan-x,0) * -1.5) calc(var(--pan-y,0) * -1.5); transition: translate .6s ease-out; }
+.contact-dust i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #e6dbff;
+  box-shadow: 0 0 6px 1px #906dff;
+  opacity: .25;
+}
+.contact-dust i:nth-child(3n) { width: 1px; height: 1px; }
+.contact-address {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  gap: clamp(6px,1vw,24px);
+}
+.contact-address .contact-mail {
+  font-size: min(4.4vw, calc((100vw - 130px) / 18));
+  min-width: 0;
+  letter-spacing: .025em;
+  user-select: all;
+}
+.contact-mail > span { display: inline-block; }
+.contact-copy, .contact-helmet {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--dng-card-title);
+}
+.contact-copy {
+  display: grid;
+  place-items: center;
+  border: 1px solid #ac8aff60;
+  border-radius: 50%;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  transition: background .25s, opacity .25s, color .25s, box-shadow .25s;
+}
+.contact-copy:is(:hover,:focus-visible) { background: var(--dng-accent-hover); color: white; box-shadow: var(--dng-glow); }
+.contact-feedback {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  color: #d3baff;
+  font: 500 14px/1.5 Inter,sans-serif;
+}
+.contact-logo { position: relative; width: 100%; }
+.contact-logo svg { width: 100%; display: block; overflow: visible; fill: none; }
+.contact-trace { stroke: #dacaff; stroke-width: .106; opacity: .16; }
+.contact-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  stroke: #f9f4ff;
+  stroke-width: .16;
+  mask-image: radial-gradient(circle clamp(96px,14vw,360px) at var(--light-x,50%) var(--light-y,50%), #fff, #ba9aff70 45%, transparent);
+  filter: drop-shadow(0 0 4px #a579ff) drop-shadow(0 0 12px #894cff);
+  transition: opacity .65s;
+}
+.contact-logo:is(:hover,:active,:focus-within) .contact-light { opacity: 1; transition-duration: .15s; }
+.contact-helmet {
+  position: absolute;
+  width: max(44px,11%);
+  height: max(44px,90%);
+  left: 50%;
+  top: 54%;
+  translate: -50% -50%;
+  border-radius: 35%;
+  z-index: 1;
+}
+.contact-eyes {
+  fill: white;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #a078ff);
+  transition: opacity .3s;
+}
+.contact-helmet:is(:hover,:focus-visible,:active) + svg .contact-eyes { opacity: 1; }
+.contact-pulse { opacity: 0; fill: white; }
+.home-footer .footer-socials a { transition: color .2s, text-shadow .2s; }
+.home-footer .footer-socials a:is(:hover,:focus-visible) { color: #d9baff; text-shadow: 0 0 12px #9450ff; }
+
+@media (hover: hover) and (pointer: fine) {
+  .contact-address:not(:hover,:focus-within) .contact-copy { opacity: 0; }
+}
+@media (max-width: 700px) {
+  .contact-address { width: 100%; flex-wrap: wrap; row-gap: 16px; }
+  .contact-address .contact-mail { flex-basis: 100%; font-size: calc((100vw - 64px) / 18); letter-spacing: 0; }
+  .contact-feedback { top: auto; right: auto; left: 58px; bottom: 12px; }
+  .contact-logo { margin-block: 34px 16px; }
+  .contact-trace { stroke-width: .29; opacity: .28; }
+  .contact-light { stroke-width: .36; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-home-motion] .home-contact .home-section-heading:not([data-entered]),
+  [data-home-motion] .home-contact .home-section-heading:not([data-entered]) ~ :is(.contact-eyebrow,.contact-address),
+  [data-home-motion] .contact-logo:not([data-entered]) .contact-trace { opacity: 0; }
+  .home-contact .home-section-heading[data-entered] h2 { animation: contact-in .55s both; }
+  .home-contact .home-section-heading[data-entered] .home-divider { animation: contact-line .85s .1s both; }
+  .home-contact [data-entered] ~ .contact-eyebrow { animation: contact-in .85s .2s both; }
+  .home-contact [data-entered] ~ .contact-address .contact-mail > span { animation-name: contact-letter; animation-duration: .58s; animation-fill-mode: both; }
+  .contact-mail:is(:hover,:focus-visible) > span > span {
+    animation-name: contact-shine;
+    animation-duration: .52s;
+  }
+  .contact-logo[data-entered] .contact-trace {
+    stroke-dasharray: 1;
+    animation: contact-draw 2.4s cubic-bezier(.27,.53,.2,1) both;
+  }
+  .contact-pulse { animation: contact-energy 1.2s ease-out both; }
+  .home-ending[data-active] .contact-waves { animation: contact-tide 19s ease-in-out infinite alternate; }
+  .home-ending[data-active] .contact-dust i { animation-name: contact-drift; animation-iteration-count: infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-helmet:active + svg .contact-pulse { opacity: .24; }
+}
+@keyframes contact-in { from { opacity: 0; filter: blur(7px); } }
+@keyframes contact-line { from { scale: 0 1; } 55% { filter: brightness(2.6); } }
+@keyframes contact-letter { from { opacity: 0; translate: 0 .18em; filter: blur(6px); } }
+@keyframes contact-shine {
+  45% { color: #decaff; text-shadow: 0 0 6px white, 0 0 22px #995aff, 0 0 40px #9045ff; }
+}
+@keyframes contact-draw {
+  from { stroke-dashoffset: 1; opacity: .6; }
+  75% { opacity: .36; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes contact-energy {
+  0% { clip-path: circle(0% at 50% 55%); opacity: .85; }
+  54% { clip-path: circle(72% at 50% 55%); opacity: .9; }
+  100% { clip-path: circle(74% at 50% 55%); opacity: 0; }
+}
+@keyframes contact-tide { from { transform: translate(-1%,1%); } to { transform: translate(1%,-2%) scale(1.055); } }
+@keyframes contact-drift {
+  0%,100% { opacity: 0; }
+  45% { opacity: .6; }
+  to { transform: translate(32px,-75px); }
+}

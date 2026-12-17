@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import ContactScene from "./ContactScene"
 import { cookies } from "next/headers"
 import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
 import type { Metadata } from "next"
@@ -11,8 +14,13 @@ import HomeExperience from "./HomeExperience"
 import "./design.css"
 import "./home.css"
 import "./story.css"
+import "./contact.css"
 
 export const dynamic = "force-dynamic"
+
+// Use the same geometry as the header, with individually drawable paths in the footer.
+const wordmark = readFileSync(join(process.cwd(), "public/home/demigod-wordmark.svg"), "utf8")
+const paths = Array.from(wordmark.matchAll(/<path d="([^"]+)"/g), match => match[1])
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await loadSiteContent()
@@ -163,20 +171,14 @@ export default async function PreviewHomePage() {
         </section>
       </div>
 
-      <div className="home-ending" id="contact">
-        <section className="home-section home-contact">
-          <Heading>Contact me</Heading>
-          <p className="contact-eyebrow" data-reveal="text">{content.contact.eyebrow}</p>
-          <a className="contact-mail" href={"mailto:"+content.contact.email} data-reveal="text" data-reveal-order={1}>{content.contact.email}</a>
-        </section>
-        <footer className="home-footer">
-          <img src="/home/demigod-wordmark.svg" alt="DEMIGOD" data-reveal="text" />
+      <ContactScene email={content.contact.email} eyebrow={content.contact.eyebrow}
+        heading={<Heading>Contact me</Heading>}
+        outline={<g id="contact-mark">{paths.map((d, i) => <path key={i} pathLength="1" d={d} />)}</g>}>
           <div className="footer-bottom" data-reveal="text" data-reveal-order={1}>
             <div className="footer-socials"><a href="https://www.linkedin.com/in/michal-okon/" target="_blank" rel="noopener noreferrer">in</a><a href="https://dribbble.com/Michal_Okon" target="_blank" rel="noopener noreferrer">◉</a><a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">Bē</a></div>
             <p>© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
           </div>
-        </footer>
-      </div>
+      </ContactScene>
     </main>
   </HomeExperience>
 }

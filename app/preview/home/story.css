@@ -7,23 +7,6 @@
     translate: 0 calc(var(--departure) * 23svh);
   }
   [data-home-motion] .hero-note { translate: 0 calc(var(--departure) * -11.5svh); }
-  [data-home-motion] .home-ending :is(.contact-eyebrow,.contact-mail,.home-footer) {
-    opacity: calc(var(--arrival) * 2 - var(--delay,0));
-    translate: 0 calc((1 - var(--arrival)) * 6svh);
-  }
-  [data-home-motion] .contact-mail { --delay: .4; }
-  [data-home-motion] .home-footer { --delay: .8; }
-  [data-home-motion] .home-ending .home-contact { position: relative; overflow: clip; }
-  [data-home-motion] .home-contact::before {
-    content: "";
-    position: absolute;
-    inset: 18% 0 5%;
-    pointer-events: none;
-    background: radial-gradient(ellipse 32% 1px, #fff, #b080ff80 30%, transparent),
-      radial-gradient(ellipse 28% 22%, #9a5aff60, transparent);
-    opacity: calc(4 * var(--arrival) * (1 - var(--arrival)));
-    translate: calc((var(--arrival) - .5) * 90%) 0;
-  }
   .home-track { --travel: 110svh; scroll-margin-top: 0; }
   #about.home-track { --travel: 85svh; }
   #portfolio.home-track { --travel: 290svh; }
