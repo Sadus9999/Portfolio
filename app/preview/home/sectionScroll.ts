@@ -24,27 +24,33 @@ const mobile: Box[][] = [
 ]
 
 function reveal(item: HTMLElement, amount: number) {
-  item.inert = amount < .05
+  if (item.inert !== (amount < .05)) item.inert = amount < .05
   item.style.setProperty("--alpha", String(amount))
 }
 
 export function portfolio(cards: HTMLElement[], button: HTMLElement, p: number, portrait: boolean) {
   const frames = portrait ? mobile : desktop
-  const time = p * (cards.length + 1)
+  // The lower row and CTA move further, so reserve more scroll for each of them.
+  const first = Math.min(3, cards.length)
+  const units = p * (first + (cards.length + 1 - first) * 1.25)
+  const time = units <= first ? units : first + (units - first) / 1.25
   const index = Math.min(cards.length, Math.floor(time))
   const frame = index === cards.length ? frames[5] : frames[index]
   const last = frames[index - 1]
-  const t = clamp((time - index) / .84)
+  const t = clamp((time - index) / .94)
   const ease = t * t * (3 - 2 * t)
   cards.forEach((card, i) => {
     const box = frame[i]
     const before = last?.[i]
-    // Give the previous project room to shrink before its neighbour fills the gap.
-    const arrival = index === 1 || index === 2 || index === 4 ? clamp((ease - .4) / .6) : ease
-    reveal(card, !box ? 0 : before ? 1 : arrival)
+    reveal(card, !box ? 0 : before ? 1 : ease)
     if (!box) return
     const [x,y,w,h] = box.map((v,j) => mix(before?.[j] ?? v, v, ease))
-    card.style.setProperty("--x", portrait ? x + "%" : `calc(${x} * var(--column-step))`)
+    // Bring a new neighbour in alongside the shrinking card, never over its caption.
+    const left = last?.[i - 1]
+    const joinsRow = !before && left && (index === 1 || (portrait ? index === 3 : index === 2 || index === 4))
+    const startX = joinsRow ? left[0] + left[2] + (portrait ? 3 : 0) : x
+    const position = mix(startX, x, ease)
+    card.style.setProperty("--x", portrait ? position + "%" : `calc(${position} * var(--column-step))`)
     card.style.setProperty("--y", y + "%")
     card.style.setProperty("--w", portrait ? w + "%" : `calc(${w} * var(--column-step) - var(--tile-gap))`)
     card.style.setProperty("--h", h + "%")

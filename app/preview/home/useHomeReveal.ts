@@ -41,13 +41,38 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       }
       function render(p: number) {
         if (button) {
-          const dock = clamp((p - .13) / .16)
+          const dock = clamp((p - .10) / .14)
           track.style.setProperty("--open", String(1 - dock * dock * (3 - 2 * dock)))
-          portfolio(cards, button, clamp((p - .31) / .69), portrait.matches)
+          portfolio(cards, button, clamp((p - .26) / .74), portrait.matches)
         } else if (cards.length) stack(cards, p, services)
       }
+      // Filter only the board animation. The document always follows native input.
+      let visual = 0
+      let target = 0
+      let previous = 0
+      let frame = 0
+      function advance(now: number) {
+        const dt = Math.max(0, now - previous)
+        previous = now
+        visual += (target - visual) * (1 - Math.exp(-dt / 48))
+        if (target - visual < .0002) visual = target
+        render(visual)
+        frame = visual === target ? 0 : requestAnimationFrame(advance)
+      }
+      function update(p: number, immediate = false) {
+        target = p
+        if (!button || immediate || p <= visual || p - visual > .35) {
+          cancelAnimationFrame(frame)
+          frame = 0
+          visual = p
+          render(p)
+        } else if (!frame) {
+          previous = performance.now()
+          frame = requestAnimationFrame(advance)
+        }
+      }
       const type = typing.sequence(writers)
-      return { track, panel, render, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
+      return { track, panel, update, works: !!button, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const contact = root.querySelector<HTMLElement>(".home-ending")!
@@ -98,6 +123,12 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const tighten = Math.min(vh * .18, Math.max(0, padding - vh * .09) / 2)
           const paired = entering ? next && scene.peak >= height : prev
           offset = y - stickyY + (paired ? (entering ? 1 : -1) * tighten * Math.sin(Math.PI * t) : 0)
+          // Ease out of the pinned state on small direction changes from a trackpad.
+          if (scene.peak <= distance && top < 0) {
+            const ramp = Math.min(52, scene.peak)
+            const f = clamp((scene.peak + top) / ramp)
+            offset *= f * (2 - f)
+          }
         }
         // Contact is in normal flow. Keep it and Experience moving together on both passes.
         if (!next && top <= -distance) {
@@ -114,11 +145,11 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           track.style.setProperty("--enter", String(heading))
         }
         // Tall panels need all their content revealed before their first lines scroll away.
-        const travel = size > vh + 2 ? Math.min(distance * .6, vh * .25) : distance * .62
+        const travel = scene.works ? distance * .76 : size > vh + 2 ? Math.min(distance * .6, vh * .25) : distance * .62
         const p = top >= end ? 0 : Math.max(scene.progress, clamp((vh * .14 - top) / (vh * .14 + travel)))
         if (scene.progress !== p) {
+          scene.update(p, scene.progress < 0 || top <= -distance)
           scene.progress = p
-          scene.render(p)
         }
       }
     }
@@ -132,7 +163,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         scene.peak = 0
         scene.heading = -1
         scene.type(motion.matches ? "finish" : "reset")
-        if (motion.matches) scene.render(1)
+        if (motion.matches) scene.update(1, true)
         else scene.layoutTitle()
       }
       draw()
@@ -158,7 +189,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       for (const scene of scenes) scene.type("finish")
       typing.dispose()
       root.removeAttribute("data-home-motion")
-      for (const scene of scenes) scene.render(1)
+      for (const scene of scenes) scene.update(1, true)
     }
   }, [container, enabled])
 }

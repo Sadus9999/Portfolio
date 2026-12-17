@@ -81,7 +81,7 @@
   filter: drop-shadow(0 0 4px #a579ff) drop-shadow(0 0 12px #894cff);
   transition: opacity .65s;
 }
-.contact-logo:is(:hover,:active,:focus-within) .contact-light { opacity: 1; transition-duration: .15s; }
+.contact-logo:is(:hover,:active) .contact-light { opacity: 1; transition-duration: .15s; }
 .contact-helmet {
   position: absolute;
   width: max(44px,11%);
@@ -91,6 +91,16 @@
   translate: -50% -50%;
   border-radius: 35%;
   z-index: 1;
+}
+/* Use the illuminated helmet silhouette as the keyboard focus indicator. */
+.contact-helmet:focus { outline: none; }
+.contact-helmet:focus-visible ~ .contact-light {
+  opacity: 1;
+  stroke-width: .32;
+  mask-image: radial-gradient(ellipse 7% 75% at 50% 54%, black 82%, transparent);
+}
+@media (forced-colors: active) {
+  .contact-helmet:focus-visible { outline: 2px solid Highlight; }
 }
 .contact-eyes {
   fill: white;

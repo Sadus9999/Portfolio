@@ -7,9 +7,9 @@
     translate: 0 calc(var(--departure) * 23svh);
   }
   [data-home-motion] .hero-note { translate: 0 calc(var(--departure) * -11.5svh); }
-  .home-track { --travel: 110svh; scroll-margin-top: 0; }
+  .home-track { overflow-anchor: none; --travel: 110svh; scroll-margin-top: 0; }
   #about.home-track { --travel: 85svh; }
-  #portfolio.home-track { --travel: 290svh; }
+  #portfolio.home-track { --travel: 340svh; }
   .home-track:has(.home-capabilities) { --travel: 145svh; }
   /* Reserve the same anchor positions before hydration. Never reposition the window. */
   @media (scripting: enabled) {
