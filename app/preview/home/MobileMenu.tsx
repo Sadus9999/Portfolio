@@ -1,5 +1,6 @@
 "use client"
 
+import { Shine } from "./LinkText"
 import { useRef } from "react"
 
 const links = [
@@ -18,7 +19,7 @@ export default function MobileMenu() {
       <nav aria-label="Mobile navigation">
         {links.map(({ href, label }) => (
           <a key={href} href={href} onClick={() => { if (details.current) details.current.open = false }}>
-            {label}
+            <Shine>{label}</Shine>
           </a>
         ))}
       </nav>

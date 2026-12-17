@@ -76,7 +76,7 @@ export default function ContactScene({ email, eyebrow, heading, outline, childre
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(email)
-      setMessage("Copied ✓")
+      setMessage("Copied")
     } catch {
       const selection = window.getSelection()
       if (link.current && selection) selection.selectAllChildren(link.current)

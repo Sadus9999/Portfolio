@@ -158,21 +158,6 @@
   padding-top: 30px;
 }
 .home-cases .media-card-title { line-height: 30px; }
-.home-cases .case-card:is(:hover,:focus-visible) .media-card-chevron {
-  background: var(--dng-accent-hover);
-  box-shadow: var(--dng-glow);
-}
-@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
-  /* Reserve the description's height, keeping the resting title level with the arrow. */
-  .home-cases .media-card-copy { transition: translate .32s ease; }
-  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-copy {
-    translate: 0 calc(100% - 30px);
-  }
-  .home-cases .case-card:has(.media-card-description):not(:hover,:focus-visible) .media-card-title {
-    transform: none;
-  }
-}
-
 @media screen and (max-width: 375px) and (prefers-reduced-motion: no-preference) {
   [data-home-motion] .home-track .home-statement { font-size: 20px; line-height: 1.45; }
   [data-home-motion] .home-track .media-card-caption { padding: 12px; gap: 6px; }

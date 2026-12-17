@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { ChevronRightIcon } from "@heroicons/react/20/solid"
+import ProjectPreview from "./ProjectPreview"
+import { ChevronRightIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid"
 import { useId } from "react"
 import type { RevealOptions } from "./useHomeReveal"
 
@@ -12,11 +13,11 @@ type Props = {
   image: string
   title: string
   description?: string
-  external?: boolean
+  video?: boolean
   reveal?: RevealOptions
 }
 
-export default function MediaCard({ variant, className = "", href, image, title, description, external = false, reveal }: Props) {
+export default function MediaCard({ variant, className = "", href, image, title, description, video = false, reveal }: Props) {
   const id = useId()
   const titleId = `${id}-title`
   const descriptionId = description ? `${id}-description` : undefined
@@ -37,16 +38,14 @@ export default function MediaCard({ variant, className = "", href, image, title,
           <strong className="media-card-title" id={titleId}>{title}</strong>
           {description && <span className="media-card-description" id={descriptionId}>{description}</span>}
         </span>
-        {variant === "case" && (
-          <span className="media-card-chevron" aria-hidden="true">
-            <ChevronRightIcon width={20} height={20} />
-          </span>
-        )}
+        <span className="media-card-chevron" aria-hidden="true">
+          {variant === "case" ? <ChevronRightIcon width={20} /> : <MagnifyingGlassIcon width={20} />}
+        </span>
       </span>
     </>
   )
 
-  return external
-    ? <a {...linkProps} target="_blank" rel="noopener noreferrer">{body}</a>
+  return variant === "portfolio"
+    ? <ProjectPreview {...linkProps} video={video} title={title}>{body}</ProjectPreview>
     : <Link {...linkProps}>{body}</Link>
 }

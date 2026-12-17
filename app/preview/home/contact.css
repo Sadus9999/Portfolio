@@ -36,7 +36,7 @@
   gap: clamp(6px,1vw,24px);
 }
 .contact-address .contact-mail {
-  font-size: min(4.4vw, calc((100vw - 130px) / 18));
+  font-size: min(4.4vw, calc((100vw - 240px) / 18));
   min-width: 0;
   letter-spacing: .025em;
   user-select: all;
@@ -61,9 +61,7 @@
 }
 .contact-copy:is(:hover,:focus-visible) { background: var(--dng-accent-hover); color: white; box-shadow: var(--dng-glow); }
 .contact-feedback {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  flex: 0 0 68px;
   color: #d3baff;
   font: 500 14px/1.5 Inter,sans-serif;
 }
@@ -119,7 +117,7 @@
 @media (max-width: 700px) {
   .contact-address { width: 100%; flex-wrap: wrap; row-gap: 16px; }
   .contact-address .contact-mail { flex-basis: 100%; font-size: calc((100vw - 64px) / 18); letter-spacing: 0; }
-  .contact-feedback { top: auto; right: auto; left: 58px; bottom: 12px; }
+
   .contact-logo { margin-block: 34px 16px; }
   .contact-trace { stroke-width: .29; opacity: .28; }
   .contact-light { stroke-width: .36; }
@@ -132,7 +130,8 @@
   .home-contact .home-section-heading[data-entered] .home-divider { animation: contact-line .85s .1s both; }
   .home-contact [data-entered] ~ .contact-eyebrow { animation: contact-in .85s .2s both; }
   .home-contact [data-entered] ~ .contact-address .contact-mail > span { animation-name: contact-letter; animation-duration: .58s; animation-fill-mode: both; }
-  .contact-mail:is(:hover,:focus-visible) > span > span {
+  .contact-mail:is(:hover,:focus-visible) > span > span,
+  a:is(:hover,:focus-visible) .home-shine > span {
     animation-name: contact-shine;
     animation-duration: .52s;
   }

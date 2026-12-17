@@ -78,12 +78,14 @@
   border-radius: 999px;
   background: transparent;
   min-height: clamp(48px, 4vw, 72px);
-  padding: 0 clamp(24px, 5vw, 86px);
-  font: 700 clamp(12px, 1.2vw, 23px)/1.1 "Orbitron", sans-serif;
+  padding: 0 8px;
+  font: 400 clamp(12px, 1.18vw, 18px)/1.2 "Orbitron", sans-serif;
+  text-transform: uppercase;
   white-space: nowrap;
   text-align: center;
   transition: background .2s ease, box-shadow .2s ease;
 }
+.home-pill strong { font-weight: 900; }
 .home-pill:hover, .home-pill:focus-visible {
   /* Figma button Secondary / Hover: violet 20% fill and 0/0/12.4/8 drop shadow, 25% alpha */
   background: var(--dng-accent-hover);
@@ -150,8 +152,9 @@
 }
 .home-nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(18px, 1.9vw, 65px); margin-left: auto; min-width: 0; }
 .home-nav a { color: #aaa2b3; font: 500 clamp(12px, 1vw, 27px) "Orbitron",sans-serif; white-space: nowrap; letter-spacing: .035em; transition: color .2s; }
-.home-nav a:hover, .home-nav a:focus-visible { color: #fff; }
-.header-cta { flex-shrink: 0; padding-inline: clamp(20px, 2.3vw, 80px); min-height: clamp(46px, 3vw, 72px); font-size: clamp(12px,.9vw,23px); }
+.home-heading-row a { transition: color .2s; }
+:is(.home-nav,.home-heading-row) a:is(:hover,:focus-visible) { color: #fff; }
+.header-cta { flex-shrink: 0; padding-inline: clamp(20px, 2.3vw, 80px); min-height: clamp(46px, 3vw, 72px); }
 .home-mobile-nav { display: none; }
 
 /* Hero fills the viewport. The narrow layout can grow on very short screens
@@ -305,8 +308,8 @@
 .work-tile { transition: box-shadow .3s; }
 .work-tile:hover { box-shadow: var(--dng-glow-soft); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .work-tile > img { transition: transform .45s ease; }
-  .work-tile:hover > img { transform: scale(1.05); }
+  .media-card > img { transition: transform .45s ease; }
+  .media-card:is(:hover,:focus-visible) > img { transform: scale(1.05); }
 }
 .work-tile-0 { grid-column:1; grid-row:1; --media-card-ratio: 266 / 367; }
 .work-tile-1 { grid-column:2; grid-row:1; --media-card-ratio: 512 / 460; }
@@ -356,7 +359,7 @@
   .home-logo { width: clamp(126px,15vw,166px); }
   .home-nav { gap: clamp(10px,1.4vw,22px); }
   .home-nav a { font-size: clamp(10px,1.1vw,13px); }
-  .header-cta { padding-inline:18px; font-size:11px; }
+  .header-cta { padding-inline:18px; }
   .hero-headline h1 > span { font-size: min(10.6vw, 15svh); }
   .hero-headline h1 > em { font-size: min(11.2vw, 16svh); }
   .demigod-home .service-info { min-height: 0; padding: 24px; }
@@ -389,9 +392,7 @@
     min-width: 0;
     max-width: none;
     padding-inline: 16px;
-    font-size: clamp(14px, 4vw, 18px);
   }
-  .demigod-home .home-pill { width: 100%; }
 
   .home-heading-row { flex-direction: column; align-items: stretch; gap: 0; }
   .home-heading-row > a {
@@ -442,7 +443,7 @@
   /* Sized to the actual content width, including the font's letter spacing. */
   .hero-headline h1 > span { font-size: 16.4cqw; line-height: .94; letter-spacing: .015em; }
   .hero-headline h1 > em { font-size: 18.38cqw; line-height: .94; color: var(--dng-v100); }
-  .hero-cta { width: 100%; min-height: 52px; padding: 0 16px; font-size: clamp(14px, 4vw, 18px); }
+  .hero-cta { min-height: 52px; }
   .home-section-heading { padding:32px 0 24px; }
   .home-section-heading h2 { letter-spacing:.33em; margin-bottom:14px; }
   .home-divider { width:170px; }
@@ -488,11 +489,10 @@
 }
 
 /* Desktop: 12 columns, 24px gutters and 32px page margins.
-   Hero copy keeps 16 / 13 / 16px; main CTAs span four columns.
+   Hero copy keeps 16 / 13 / 16px; main CTAs span three columns.
    Both title lines scale together from the available line width
    (viewport minus 32px left and 235px right). */
 @media (min-width: 901px) {
-  .hero-content, .home-section { container-type: inline-size; }
   .capabilities-content { width: calc(8 * var(--column-step) - var(--tile-gap)); }
   .capabilities-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: var(--tile-gap); }
   .capabilities-grid p { font-size: clamp(14px,1.35cqw,28px); }
@@ -508,8 +508,6 @@
   .work-tile-4 { grid-column: 4 / span 5; grid-row: 2; }
   .works-cta { grid-column: 9 / span 4; grid-row: 2; }
   .home-grid-cta {
-    /* Four columns plus their internal gutters, measured inside this section. */
-    width: calc((100cqw - 2 * var(--tile-gap)) / 3);
     min-width: 0;
     max-width: 100%;
     height: 52px;
@@ -545,10 +543,7 @@
     font-size: min(calc((100vw - 267px) * 0.143), 20svh);
     line-height: .89;
   }
-  .hero-cta {
-    padding: 0;
-    font-size: 16px;
-  }
+
 }
 
 /* DEMIGOD WebGL Hero v0.13 (replaces JPG/WebP frame sequence). */
@@ -568,3 +563,17 @@
 .dg-intro .dg-skip { display: none !important; }
 /* Do not show the demo performance counter should legacy markup be present. */
 #dg-perf { display: none !important; }
+
+.hero-content, .home-section { container-type: inline-size; }
+.home-grid-cta {
+  width: calc((100cqw - 3 * var(--tile-gap)) / 4);
+  white-space: normal;
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .home-grid-cta { width: calc((300cqw - var(--tile-gap)) / 4); }
+}
+
+.footer-socials { align-items: center; }
+.footer-socials svg { display: block; width: 1.2em; height: 1.2em; }
+.footer-socials a:hover svg { filter: drop-shadow(0 0 6px #9450ff); }
