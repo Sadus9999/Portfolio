@@ -80,7 +80,8 @@ void main(){
  gl_FragColor=vec4(tone(bg)*reveal,1.);
 }`;
 const STYLE=`
-.dg-scene{position:fixed;inset:0;overflow:hidden;background:#000;isolation:isolate;pointer-events:none;z-index:0}
+/* Keep the projection stable while the mobile browser chrome expands or collapses. */
+.dg-scene{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;background:#000;isolation:isolate;pointer-events:none;z-index:0}
 .dg-scene canvas{width:100%;height:100%;display:block;position:absolute;inset:0}
 .dg-scene .dg-fallback{position:absolute;inset:0;background:#000;display:none;overflow:hidden}
 .dg-scene .dg-fallback:before{content:'';position:absolute;width:152vh;height:152vh;border-radius:50%;right:-48vh;top:15vh;background:radial-gradient(circle at 20% 20%,#555181,#171228 23%,#040309 47%,#000 73%);box-shadow:-10px -8px 26px -9px #7861d0,inset 5px 5px 17px #504498}
@@ -238,20 +239,24 @@ function mount(host,opts={}){
  if(!logoMesh){renderLogo(lc,v,ww,hh,base);return;}
 
  }
- let qualityScale=1;setLogoScale(1);const logoResize=()=>setLogoScale(logoScale);window.addEventListener('resize',logoResize);
+ let qualityScale=1;setLogoScale(1);const logoResize=()=>{if(state!=='hero'&&!skipPending)setLogoScale(logoScale);};window.addEventListener('resize',logoResize);
  let fpsStart=0,fpsFrames=0,fps=0,lastAdapt=0,drawOffset=-1,introTimes=[],closeTimes=[],introStats="";let reduced=matchMedia('(prefers-reduced-motion: reduce)'),gl=null,ready=false,dead=false,visible=true,state='loading',start=performance.now(),zoomStart=0,raf=0,prev=0,t=0,reveal=0,offset=0,progress=0,skipPending=false,readyAt=0,frameCount=0,desiredMotion=opts.motion!==false,shown=false,lastMot=null,stormPreview=0;
  function setProgress(p){progress=p;fill.style.width=p+'%';pct.textContent=p+'%';loader.setAttribute('aria-valuenow',p);}
- function resize(){const box={width:innerWidth,height:innerHeight};const cap=opts.maxDpr||1.5;const limit=opts.maxPixels||2200000;let d=Math.min(devicePixelRatio||1,cap,Math.sqrt(limit/Math.max(1,box.width*box.height)));let cw=Math.max(1,Math.round(box.width*d*qualityScale)),ch=Math.max(1,Math.round(box.height*d*qualityScale));if(gl?.resize)gl.resize(cw,ch);else{if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;}rockCanvas.width=cw;rockCanvas.height=ch;if(gl)gl.draw(t,state==='hero'?reveal:1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);}
- const ro=new ResizeObserver(resize);ro.observe(host);window.addEventListener("resize",resize);resize();const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{rootMargin:'100px'});io.observe(host);
+ function resize(){
+ if(dead)return;
+ const box={width:scene.clientWidth,height:scene.clientHeight};
+ if(!box.width||!box.height)return;
+ const cap=opts.maxDpr||1.5;const limit=opts.maxPixels||2200000;let d=Math.min(devicePixelRatio||1,cap,Math.sqrt(limit/Math.max(1,box.width*box.height)));let cw=Math.max(1,Math.round(box.width*d*qualityScale)),ch=Math.max(1,Math.round(box.height*d*qualityScale));if(gl?.resize)gl.resize(cw,ch);else{if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;}if(rockCanvas.width!==cw)rockCanvas.width=cw;if(rockCanvas.height!==ch)rockCanvas.height=ch;if(gl)gl.draw(t,state==='hero'?reveal:1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);}
+ const ro=new ResizeObserver(resize);ro.observe(scene);resize();const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{rootMargin:'100px'});io.observe(host);
  function finish(){if(state==='hero')return;if(introTimes.length){const a=introTimes.slice().sort((x,y)=>x-y);const c=closeTimes.slice().sort((x,y)=>x-y);introStats=` · Intro p95 ${a[Math.min(a.length-1,Math.floor(a.length*.95))].toFixed(1)} ms / max ${a.at(-1).toFixed(1)} ms${c.length?' · Close p95 '+c[Math.min(c.length-1,Math.floor(c.length*.95))].toFixed(1)+' ms':''}`; }state='hero';reveal=1;if(gl)gl.draw(t,1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);intro.hidden=true;intro.style.display='none';scene.style.opacity='1';if(!shown){shown=true;opts.onReady?.();}host.dispatchEvent(new CustomEvent('demigod:ready'));}
  function replay(){if(!ready||dead)return;introTimes=[];closeTimes=[];introStats='';shown=false;state='hold';start=performance.now();readyAt=start;zoomStart=0;reveal=0;scene.style.opacity='0';rocks.draw(t,0,offset,false);if(gl)gl.draw(t,1,0,0,0);intro.hidden=false;intro.style.display='';intro.classList.remove('dg-pass');intro.style.background='#000';logoWrap.style.opacity='0';if(logoMesh&&introBlur)setLogoScale(camera(.37).v,.37);setLogoScale(1);loader.style.opacity='1';skip.style.display='';setProgress(100);opts.onIntro?.();if(reduced.matches)finish();}
  function skipIntro(){if(ready)finish();else{skipPending=true;intro.style.display='none';reveal=1;}}skip.addEventListener('click',skipIntro);
- function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}let raw=prev?now-prev:0;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
+ function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}const firstFrame=prev===0;let raw=firstFrame?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
  if(mot&&active&&state==='hero')t+=dt;
  // The observer spans two hero heights. Frame the full planet at the start of About.
  const scrollY=Math.max(0,-hostTop)/Math.max(1,host.clientHeight/2);
  const target=reduced.matches?0:Math.min(1.95,scrollY);
- offset+=dt?(target-offset)*(1-Math.exp(-dt*9)):target-offset;
+ offset=firstFrame?target:offset+(target-offset)*(1-Math.exp(-dt*9));
  const shade=1-.46*ease((scrollY-.28)/.56);
  const fade=1-ease((scrollY-1.50)/.40);
  scene.style.opacity=String(shade*fade*(state==='hero'?1:state==='zoom'?reveal:0));
@@ -271,7 +276,7 @@ function mount(host,opts={}){
  setProgress(30);let im=await imgLoad(assets.texture);setProgress(62);setProgress(82);if(dead)return;try{gl=makeGL(canvas,im);}catch(e){console.warn("WebGL unavailable; using software 3D renderer",e.message);let replacement=document.createElement("canvas");canvas.replaceWith(replacement);canvas=replacement;gl=await makeCPUWorker(canvas,im);if(dead){gl.dispose();return;}scene.dataset.renderer="software";}if(!scene.dataset.renderer)scene.dataset.renderer="webgl";resize();setProgress(94);if(gl.warm){gl.draw(0,1,0,1);await new Promise(r=>requestAnimationFrame(r));gl.warm();}gl.draw(0,1,0,0);setProgress(100);}catch(err){console.warn('DEMIGOD fallback:',err);scene.classList.add('dg-no-gl');setProgress(100);}if(dead)return;ready=true;readyAt=performance.now();if(reduced.matches||skipPending)finish();})();
  if(reduced.matches||opts.skipIntro){skipPending=true;intro.style.display='none';}
  opts.onIntro?.();raf=requestAnimationFrame(loop);
- return {ready:readyPromise,replay,skip:skipIntro,setMotion(v){desiredMotion=!!v;},setIntroBlur(v){introBlur=!!v;},setIntroFull(v){introFull=!!v;},setStormPreview(v){stormPreview=v?1:0;frameCount=0;},destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener('resize',logoResize);window.removeEventListener("resize",resize);gl?.dispose();scene.remove();intro.remove();host.style.position=oldPos;}};
+ return {ready:readyPromise,replay,skip:skipIntro,setMotion(v){desiredMotion=!!v;},setIntroBlur(v){introBlur=!!v;},setIntroFull(v){introFull=!!v;},setStormPreview(v){stormPreview=v?1:0;frameCount=0;},destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener('resize',logoResize);gl?.dispose();scene.remove();intro.remove();host.style.position=oldPos;}};
 }
 global.DemigodHero={mount};
 })(window);
