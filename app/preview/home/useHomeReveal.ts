@@ -43,7 +43,11 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         if (button) {
           const dock = clamp((p - .10) / .14)
           track.style.setProperty("--open", String(1 - dock * dock * (3 - 2 * dock)))
-          portfolio(cards, button, clamp((p - .26) / .74), portrait.matches)
+          // Start the first card a quarter into the title move. Keep later beats unchanged.
+          const first = 1 / (Math.min(3, cards.length) + Math.max(1, cards.length - 2) * 1.25)
+          const firstEnd = .26 + .74 * first
+          const gallery = p < firstEnd ? first * clamp((p - .135) / (firstEnd - .135)) : (p - .26) / .74
+          portfolio(cards, button, gallery, portrait.matches)
         } else if (cards.length) stack(cards, p, services)
       }
       // Filter only the board animation. The document always follows native input.
@@ -72,7 +76,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         }
       }
       const type = typing.sequence(writers)
-      return { track, panel, update, works: !!button, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
+      return { track, panel, update, works: !!button, cards: cards.length, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const contact = root.querySelector<HTMLElement>(".home-ending")!
@@ -95,6 +99,14 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const contactTop = contact.getBoundingClientRect().top
       const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
+      // Share the excess whitespace between outgoing and incoming panels.
+      // The Portfolio intro is centred much lower than its final section label.
+      const joins = rows.map(({ scene, top, before }, i) => {
+        if (!i || (!scene.cards && !scene.works) || top <= 0 || top >= vh || scene.peak > 0) return 0
+        const inset = scene.works ? Math.max(before, vh * .36) : before
+        const excess = rows[i - 1].after + inset - vh * .1
+        return Math.max(0, Math.min(vh * .46, excess)) * Math.sin(Math.PI * top / vh)
+      })
       let nextCentre = 0
       for (let i = rows.length - 1; i >= 0; i--) {
         const row = rows[i]
@@ -130,6 +142,11 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
             offset *= f * (2 - f)
           }
         }
+        offset += (joins[i + 1] ?? 0) * .38 - joins[i] * .62
+        const fade = next && (next.scene.cards || next.scene.works) && !next.scene.peak
+          ? clamp((next.top / vh - .24) / .58) : 1
+        const visibility = String(fade * fade * (3 - 2 * fade))
+        if (panel.style.getPropertyValue("--outgoing") !== visibility) panel.style.setProperty("--outgoing", visibility)
         // Contact is in normal flow. Keep it and Experience moving together on both passes.
         if (!next && top <= -distance) {
           const gap = Math.max(0, row.after + contactInset - vh * .1)
@@ -139,14 +156,21 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         const shift = offset.toFixed(2) + "px"
         if (panel.style.getPropertyValue("--return-offset") !== shift) panel.style.setProperty("--return-offset", shift)
 
-        const heading = top >= end ? 0 : Math.max(scene.heading, clamp(1 - top / (.65 * vh)))
+        const arriving = scene.cards > 0 || scene.works
+        const entry = arriving ? clamp((.86 - top / vh) / .62) : clamp(1 - top / (.65 * vh))
+        const heading = top >= end ? 0 : Math.max(scene.heading, entry)
         if (heading !== scene.heading) {
           scene.heading = heading
           track.style.setProperty("--enter", String(heading))
         }
         // Tall panels need all their content revealed before their first lines scroll away.
         const travel = scene.works ? distance * .76 : size > vh + 2 ? Math.min(distance * .6, vh * .25) : distance * .62
-        const p = top >= end ? 0 : Math.max(scene.progress, clamp((vh * .14 - top) / (vh * .14 + travel)))
+        let progress = clamp((vh * .14 - top) / (vh * .14 + travel))
+        if (scene.cards && !scene.works) {
+          const firstEnd = (vh * .14 + travel) / scene.cards - vh * .14
+          if (-top < firstEnd) progress = clamp((vh * .49 - top) / (vh * .49 + firstEnd)) / scene.cards
+        }
+        const p = top >= end ? 0 : Math.max(scene.progress, progress)
         if (scene.progress !== p) {
           scene.update(p, scene.progress < 0 || top <= -distance)
           scene.progress = p
