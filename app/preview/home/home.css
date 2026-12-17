@@ -90,6 +90,14 @@
   box-shadow: var(--dng-glow);
 }
 
+.home-anchor-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #000;
+  pointer-events: none;
+}
+
 /* Fixed transparent frosted navigation. Never occupies a content column. */
 .home-header {
   position: fixed;

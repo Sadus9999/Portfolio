@@ -1,11 +1,15 @@
 import { clamp } from "./sectionScroll"
 
 export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule: () => void) {
+  const curtain = document.createElement("div")
+  curtain.className = "home-anchor-fade"
+  curtain.setAttribute("aria-hidden", "true")
   let frame = 0
   let replay: { track: HTMLElement; elapsed: number } | null = null
 
   function stop() {
     cancelAnimationFrame(frame)
+    curtain.remove()
     frame = 0
     replay = null
     schedule()
@@ -16,24 +20,31 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
     const panel = track.querySelector<HTMLElement>(":scope > section")
     const pinned = track.classList.contains("home-track")
     const distance = pinned && panel ? track.offsetHeight - panel.offsetHeight : 0
-    const from = scrollY
-    const to = Math.min(document.documentElement.scrollHeight - innerHeight,
-      from + track.getBoundingClientRect().top + distance)
-    const duration = direct || Math.abs(to - from) < 2 ? 0
-      : Math.min(1550, 480 + 275 * Math.sqrt(Math.abs(to - from) / innerHeight))
     const start = performance.now()
     const length = track.id === "portfolio" ? 3350 : track.id === "about" ? 2100 : 1750
     let entered = -1
-    let arrived = false
-    if (pinned) replay = { track, elapsed: 0 }
+    if (!direct) {
+      curtain.style.opacity = "0"
+      root.querySelector(".demigod-home")!.append(curtain)
+    }
 
     function tick(now: number) {
-      const t = duration ? clamp((now - start) / duration) : 1
-      const y = from + (to - from) * t * t * (3 - 2 * t)
-      if (!arrived) window.scrollTo({ top: y, behavior: "instant" })
-      arrived = t === 1
-      // Begin the same forward timeline as the target enters from either edge.
-      if (entered < 0 && Math.abs(y - to) <= innerHeight * .42 + (from < to ? distance : 0)) {
+      if (entered < 0) {
+        if (!direct) {
+          const t = clamp((now - start) / 180)
+          curtain.style.opacity = String(t * t * (3 - 2 * t))
+          if (t < 1) {
+            frame = requestAnimationFrame(tick)
+            return
+          }
+          const hash = "#" + track.id
+          if (location.hash !== hash) history.pushState(null, "", hash)
+          track.tabIndex = -1
+          track.focus({ preventScroll: true })
+        }
+        // Move once under the fade so intervening tracks never enter the viewport.
+        if (pinned) replay = { track, elapsed: 0 }
+        window.scrollTo({ top: scrollY + track.getBoundingClientRect().top + distance, behavior: "instant" })
         entered = now
         if (track.id === "contact") {
           for (const animation of track.getAnimations({ subtree: true })) {
@@ -42,9 +53,15 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
           }
         }
       }
-      if (replay && entered >= 0) replay.elapsed = now - entered
+      const elapsed = now - entered
+      if (curtain.isConnected) {
+        const t = clamp(elapsed / 280)
+        curtain.style.opacity = String(1 - t * t * (3 - 2 * t))
+        if (t === 1) curtain.remove()
+      }
+      if (replay) replay.elapsed = elapsed
       schedule()
-      if (t < 1 || (replay && replay.elapsed < length)) frame = requestAnimationFrame(tick)
+      if (curtain.isConnected || (replay && replay.elapsed < length)) frame = requestAnimationFrame(tick)
       else stop()
     }
     frame = requestAnimationFrame(tick)
@@ -57,9 +74,6 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
     const track = document.getElementById(link.hash.slice(1))
     if (!track || !root.contains(track) || !track.matches(".home-track, #contact, #top")) return
     event.preventDefault()
-    if (location.hash !== link.hash) history.pushState(null, "", link.hash)
-    track.tabIndex = -1
-    track.focus({ preventScroll: true })
     go(track)
   }
 
@@ -81,6 +95,7 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
     get replay() { return replay },
     dispose() {
       cancelAnimationFrame(frame)
+      curtain.remove()
       root.removeEventListener("click", click)
       for (const name of inputs) window.removeEventListener(name, interrupt)
       window.removeEventListener("popstate", interrupt)
