@@ -1,7 +1,5 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-home-motion] #portfolio .home-works {
-    width: min(100%, calc((96svh - var(--header-height)) * 1.39 + 2 * var(--page-gutter)));
-    margin-inline: auto;
     display: grid;
     grid-template-columns: 100%;
     align-items: center;
@@ -26,8 +24,8 @@
     align-items: center;
   }
   [data-home-motion] #portfolio .home-section-heading h2 {
-    font-size: clamp(9px,.86cqw,18px);
-    margin-bottom: .65cqw;
+    font-size: clamp(9px,min(.86cqw,1.45svh),18px);
+    margin-bottom: min(.65cqw,1svh);
     opacity: calc(var(--enter) * 4);
   }
   [data-home-motion] #portfolio .home-divider {
@@ -39,7 +37,7 @@
     flex-direction: row;
     align-items: baseline;
     gap: .06em;
-    font-size: 4.12cqw;
+    font-size: min(4.12cqw, 6.4svh);
   }
   [data-home-motion] #portfolio .home-works-title span {
     line-height: 1;
@@ -55,7 +53,7 @@
   [data-home-motion] #portfolio .works-grid {
     position: relative;
     width: 100%;
-    aspect-ratio: 1156 / 776;
+    height: min(67.13cqw, calc((96svh - var(--header-height)) / 1.08));
     margin: 0;
     display: block;
   }
@@ -66,6 +64,7 @@
     pointer-events: auto;
   }
   [data-home-motion] #portfolio .work-tile {
+    container: tile / size;
     left: var(--x);
     top: var(--y);
     width: var(--w);
@@ -76,8 +75,8 @@
   [data-home-motion] #portfolio .work-tile::before { aspect-ratio: auto; }
   [data-home-motion] #portfolio .works-cta {
     top: 85.15%;
-    left: 68%;
-    width: 32%;
+    left: calc(8 * var(--column-step));
+    width: var(--four-columns);
     translate: 0 calc(-50% * var(--alpha));
     transition: background-color .25s, box-shadow .25s;
   }
@@ -89,4 +88,22 @@
   [data-home-motion] #portfolio .works-cta { left: 51.5%; width: 48.5%; top: 86.5%; font-size: 3cqw; }
   [data-home-motion] #portfolio .media-card-caption { min-height: 0; padding: 8px; }
   [data-home-motion] #portfolio .media-card-title { font-size: 12px; }
+}
+
+/* Preserve the full artwork when the viewport makes a tile unusually wide. */
+@container tile (aspect-ratio > 1.55) {
+  .work-tile-0 > img {
+    width: auto;
+    margin-inline: auto;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent);
+  }
+}
+@container tile (aspect-ratio > 2.15) {
+  .work-tile > img {
+    width: auto;
+    margin-inline: auto;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, black 12% 88%, transparent);
+  }
 }

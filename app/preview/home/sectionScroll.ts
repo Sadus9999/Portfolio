@@ -1,16 +1,17 @@
 export const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-// Left, top, width and height in percentages of the artwork.
+// Desktop uses 12 columns for horizontal positions and spans. Vertical values
+// are percentages of the available board height. Mobile uses percentages throughout.
 type Box = [number, number, number, number]
-const row: Box[] = [[0,15,32,45.25], [34,9.3,40.5,56.6], [76.5,15,23.5,45.25]]
+const row: Box[] = [[0,15,4,45.25], [4,9.3,5,56.6], [9,15,3,45.25]]
 const desktop: Box[][] = [
-  [[23,15.5,54,76]],
-  [[6,27.5,32,45.25], [40,12,54.5,76]],
+  [[2.7,15.5,6.6,76]],
+  [[.7,27.5,4,45.25], [4.7,12,6.6,76]],
   row,
-  [...row, [17,70.3,48.5,37]],
-  [...row, [17,70.3,23.5,18], [42.5,70.3,50.5,37]],
-  [...row, [0,70.3,23.5,18], [25.5,70.3,40.5,29.7]],
+  [...row, [2,70.3,6,37]],
+  [...row, [2,70.3,3,18], [5,70.3,6.2,37]],
+  [...row, [0,70.3,3,18], [3,70.3,5,29.7]],
 ]
 const pair: Box[] = [[0,17,48.5,25], [51.5,15,48.5,29]]
 const mobile: Box[][] = [
@@ -43,9 +44,9 @@ export function portfolio(cards: HTMLElement[], button: HTMLElement, p: number, 
     reveal(card, !box ? 0 : before ? 1 : arrival)
     if (!box) return
     const [x,y,w,h] = box.map((v,j) => mix(before?.[j] ?? v, v, ease))
-    card.style.setProperty("--x", x + "%")
+    card.style.setProperty("--x", portrait ? x + "%" : `calc(${x} * var(--column-step))`)
     card.style.setProperty("--y", y + "%")
-    card.style.setProperty("--w", w + "%")
+    card.style.setProperty("--w", portrait ? w + "%" : `calc(${w} * var(--column-step) - var(--tile-gap))`)
     card.style.setProperty("--h", h + "%")
   })
   reveal(button, index === cards.length ? ease : 0)
@@ -58,10 +59,8 @@ export function stack(cards: HTMLElement[], p: number, services: boolean) {
     reveal(card, alpha)
     // Case studies enter their own grid cells in CMS order.
     if (!services) return
-    const age = Math.max(0, time - i - 1)
-    const x = (i - Math.max(0, time - 1) / 2) * 105
-    card.style.setProperty("--x", (x + 25 * (1 - alpha)) + "%")
-    card.style.setProperty("--age", String(age))
+    const x = i - Math.max(0, time - 1) / 2
+    card.style.setProperty("--x", `calc(${x} * (100% + var(--tile-gap)) + ${25 * (1 - alpha)}%)`)
     card.style.zIndex = String(i + 1)
   })
 }
