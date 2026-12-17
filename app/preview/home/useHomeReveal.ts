@@ -2,6 +2,7 @@
 
 import { useEffect, type RefObject } from "react"
 import { clamp, portfolio, stack } from "./sectionScroll"
+import { homeAnchors } from "./homeAnchors"
 import { createTyping } from "./typing"
 
 export type RevealOptions = {
@@ -118,6 +119,9 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         // Clip the interval at the actual turning point, including a partial reveal.
         const end = prev ? prev.size + prev.travel / 2 : vh
         const start = height + nextCentre
+        const replay = anchors.replay
+        const elapsed = replay?.track === track ? replay.elapsed : null
+        if (elapsed !== null || (replay && top >= vh - 1)) scene.peak = 0
         scene.peak = top >= end ? 0 : Math.min(start, Math.max(scene.peak, -top))
         const exit = clamp((scene.peak - distance) / size)
         const centre = Math.min(scene.peak, next ? distance * (1 - exit / 2) : distance)
@@ -152,13 +156,14 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const gap = Math.max(0, row.after + contactInset - vh * .1)
           offset = Math.max(0, Math.min(gap, (size - contactTop) * .85, contactTop * 1.6))
         }
-        scene.type(top >= end ? "reset" : top <= -distance ? "finish" : top <= vh * .32 ? "play" : "wait")
+        if (elapsed !== null) scene.type(elapsed === 0 ? "reset" : "play")
+        else scene.type(top >= end ? "reset" : top <= -distance ? "finish" : top <= vh * .32 ? "play" : "wait")
         const shift = offset.toFixed(2) + "px"
         if (panel.style.getPropertyValue("--return-offset") !== shift) panel.style.setProperty("--return-offset", shift)
 
         const arriving = scene.cards > 0 || scene.works
         const entry = arriving ? clamp((.86 - top / vh) / .62) : clamp(1 - top / (.65 * vh))
-        const heading = top >= end ? 0 : Math.max(scene.heading, entry)
+        const heading = elapsed !== null ? clamp(elapsed / 520) : top >= end ? 0 : Math.max(scene.heading, entry)
         if (heading !== scene.heading) {
           scene.heading = heading
           track.style.setProperty("--enter", String(heading))
@@ -170,9 +175,10 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const firstEnd = (vh * .14 + travel) / scene.cards - vh * .14
           if (-top < firstEnd) progress = clamp((vh * .49 - top) / (vh * .49 + firstEnd)) / scene.cards
         }
-        const p = top >= end ? 0 : Math.max(scene.progress, progress)
+        const p = elapsed !== null ? clamp((elapsed - 300) / (scene.works ? 3000 : 1400))
+          : top >= end ? 0 : Math.max(scene.progress, progress)
         if (scene.progress !== p) {
-          scene.update(p, scene.progress < 0 || top <= -distance)
+          scene.update(p, elapsed !== null || scene.progress < 0 || top <= -distance)
           scene.progress = p
         }
       }
@@ -192,6 +198,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       }
       draw()
     }
+    const anchors = homeAnchors(root, motion, schedule)
     const observer = new ResizeObserver(() => {
       if (!motion.matches) for (const scene of scenes) scene.layoutTitle()
       schedule()
@@ -205,6 +212,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     configure()
     return () => {
       cancelAnimationFrame(request)
+      anchors.dispose()
       observer.disconnect()
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)

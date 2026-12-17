@@ -115,8 +115,31 @@
   -webkit-mask-image: var(--header-fade);
   mask-image: var(--header-fade);
 }
-.home-logo { flex-shrink: 0; width: clamp(166px, 13vw, 420px); display: block; }
-.home-logo img { width: 100%; height: auto; }
+.home-logo { flex-shrink: 0; width: clamp(166px, 13vw, 420px); display: block; position: relative; }
+.home-logo svg { display: block; width: 100%; overflow: visible; pointer-events: none; }
+.home-logo svg:first-child {
+  fill: white;
+  stroke: #e4dafa;
+  stroke-width: .54;
+  stroke-opacity: 0;
+  transition: fill-opacity .42s ease, stroke-opacity .32s ease;
+}
+.home-logo-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  fill: none;
+  stroke: white;
+  stroke-width: .95;
+  mask-image: radial-gradient(circle clamp(26px,3vw,64px) at var(--light-x,50%) var(--light-y,50%), white 8%, transparent);
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 3px #ab82ff);
+  transition: opacity .32s ease;
+}
+.home-logo:focus-visible svg:first-child { fill-opacity: 0; stroke-opacity: 1; }
+@media (hover: hover) {
+  .home-logo:hover svg:first-child { fill-opacity: 0; stroke-opacity: 1; }
+  .home-logo:hover .home-logo-light { opacity: 1; }
+}
 .home-nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(18px, 1.9vw, 65px); margin-left: auto; min-width: 0; }
 .home-nav a { color: #aaa2b3; font: 500 clamp(12px, 1vw, 27px) "Orbitron",sans-serif; white-space: nowrap; letter-spacing: .035em; transition: color .2s; }
 .home-nav a:hover, .home-nav a:focus-visible { color: #fff; }

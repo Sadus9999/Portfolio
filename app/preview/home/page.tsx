@@ -9,6 +9,7 @@ import { loadGallery } from "@/lib/r2"
 import { loadSiteContent } from "@/lib/site-content"
 import Meteors from "./Meteors"
 import WebGLHero from "./WebGLHero"
+import HomeLogo from "./HomeLogo"
 import MobileMenu from "./MobileMenu"
 import MediaCard from "./MediaCard"
 import HomeExperience from "./HomeExperience"
@@ -64,9 +65,7 @@ export default async function PreviewHomePage() {
   return <HomeExperience introEnabled={introEnabled}>
     <main className="demigod-home">
       <header className="home-header">
-        <Link href="/preview/home" className="home-logo" aria-label="DEMIGOD homepage">
-          <img src="/home/demigod-wordmark.svg" alt="DEMIGOD" />
-        </Link>
+        <HomeLogo />
         <nav className="home-nav" aria-label="Main navigation">
           <a href="#top">Home</a><a href="#about">About me</a>
           <a href="#case-studies">Case Studies</a><a href="#portfolio">Portfolio</a>
