@@ -562,7 +562,10 @@
 }
 
 /* DEMIGOD WebGL Hero v0.13 (replaces JPG/WebP frame sequence). */
-.dg-hero-host { position: absolute; inset: 0; z-index: 0; pointer-events: none; clip-path: inset(0); }
+/* Keep the fixed scene active through the pullback and exit, behind the page copy. */
+.dg-hero-host { position: absolute; inset: 0 0 -100%; z-index: 0; pointer-events: none; }
+.home-hero ~ .home-section { position: relative; }
+.home-about .home-statement { text-shadow: 0 1px 5px #000; }
 .home-hero .hero-content { position: relative; z-index: 1; pointer-events: none; }
 .home-hero .hero-content a { pointer-events: auto; }
 /* The renderer owns the only cinematic intro. Hide its optional test skip control. */
