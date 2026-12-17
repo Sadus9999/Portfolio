@@ -1,38 +1,58 @@
 @import "./portfolio.css";
 ::highlight(dg-unwritten) { color: transparent; text-shadow: none; }
 
-@keyframes dg-arrive { from { opacity: 0; transform: translateY(36px); } }
-@keyframes dg-light {
-  0% { opacity: 0; scale: 0 1; }
-  60% { opacity: 1; filter: brightness(2.6); }
-  100% { opacity: 1; scale: 1; filter: brightness(1); }
-}
-@keyframes dg-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes dg-horizon {
-  from { opacity: 0; transform: translateX(-45%) scaleX(.15); }
-  45% { opacity: .94; }
-  to { opacity: 0; transform: translateX(45%) scaleX(1.3); }
-}
-
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-home-motion] { --glide: 940ms cubic-bezier(.2,.72,.18,1); }
-  [data-home-motion] .home-track { scroll-margin-top: 0; }
+  [data-home-motion] .hero-content {
+    opacity: calc(1 - var(--departure) * 1.95);
+    translate: 0 calc(var(--departure) * 23svh);
+  }
+  [data-home-motion] .hero-note { translate: 0 calc(var(--departure) * -11.5svh); }
+  [data-home-motion] .home-ending :is(.contact-eyebrow,.contact-mail,.home-footer) {
+    opacity: calc(var(--arrival) * 2 - var(--delay,0));
+    translate: 0 calc((1 - var(--arrival)) * 6svh);
+  }
+  [data-home-motion] .contact-mail { --delay: .4; }
+  [data-home-motion] .home-footer { --delay: .8; }
+  [data-home-motion] .home-ending .home-contact { position: relative; overflow: clip; }
+  [data-home-motion] .home-contact::before {
+    content: "";
+    position: absolute;
+    inset: 18% 0 5%;
+    pointer-events: none;
+    background: radial-gradient(ellipse 32% 1px, #fff, #b080ff80 30%, transparent),
+      radial-gradient(ellipse 28% 22%, #9a5aff60, transparent);
+    opacity: calc(4 * var(--arrival) * (1 - var(--arrival)));
+    translate: calc((var(--arrival) - .5) * 90%) 0;
+  }
+  .home-track { --travel: 110svh; scroll-margin-top: 0; }
+  #about.home-track { --travel: 85svh; }
+  #portfolio.home-track { --travel: 220svh; }
+  .home-track:has(.home-capabilities) { --travel: 145svh; }
+  /* Reserve the same anchor positions before hydration. Never reposition the window. */
+  @media (scripting: enabled) {
+    .home-content:not([data-home-motion]) .home-track {
+      min-height: calc(100svh + var(--travel));
+    }
+  }
+  [data-home-motion] .home-track::after {
+    content: "";
+    display: block;
+    height: var(--travel);
+  }
   [data-home-motion] .home-about .home-statement[data-writing] { text-shadow: none; }
   [data-home-motion] .home-track > section {
-    position: relative;
+    position: sticky;
+    top: 0;
     min-height: 100svh;
     padding-block: var(--header-height) 4svh;
     align-content: center;
     container-type: inline-size;
+    translate: 0 var(--return-offset,0px);
+    opacity: calc(var(--enter,1) * 3);
   }
-  [data-home-motion] :is(.hero-content,.demigod-home > .home-section > *,.home-track > section,.home-ending > *) {
-    opacity: var(--scene-alpha, 1);
-    translate: 0 var(--drift, 0px);
-  }
-  [data-home-motion] .hero-note { translate: 0 calc(var(--drift) * -.5); }
   [data-home-motion] .home-track .home-section-heading { padding-block: 0 clamp(20px,4svh,64px); }
   [data-home-motion] .home-track .home-heading-row { align-items: baseline; }
-  [data-home-motion] .home-track :is(.service-grid,.case-grid,.works-grid) {
+  [data-home-motion] .home-track :is(.service-grid,.case-grid) {
     display: grid;
     grid-template-columns: minmax(0,1fr);
     place-items: center;
@@ -40,21 +60,13 @@
     gap: 0;
     isolation: isolate;
   }
-  [data-home-motion] .home-track .media-frame {
+  [data-home-motion] .home-track :is(.service-card,.case-card) {
     grid-area: 1 / 1;
     margin: 0;
-    translate: 30% 12%;
-    scale: .66;
-    opacity: 0;
-    visibility: hidden;
-    transition: translate var(--glide), scale var(--glide), opacity 570ms ease, visibility 0s 600ms;
-  }
-  [data-home-motion] .home-track .media-frame[data-shown] {
-    visibility: visible;
-    opacity: 1;
-    translate: var(--x) var(--y);
-    scale: var(--size);
-    transition-delay: 0s;
+    translate: var(--x) calc((1 - var(--alpha)) * 12%);
+    scale: calc(var(--size) * (.8 + .2 * var(--alpha)));
+    opacity: var(--alpha);
+    transition: box-shadow .25s;
   }
   [data-home-motion] .home-track .service-card { width: min(31.7cqw, 56svh); }
   [data-home-motion] .home-track .service-info { min-height: 0; }
@@ -62,44 +74,15 @@
     width: min(43cqw, 72svh);
     --media-card-ratio: 1.18;
   }
-  [data-home-motion] .home-track .media-card[data-shown]:not([data-front]) { opacity: .73; }
-  [data-home-motion] .home-track .media-card:is(:hover,:focus-visible) { opacity: 1; }
-  [data-home-motion] .home-track .media-card:not([data-front]) .media-card-caption { opacity: 0; }
-  [data-home-motion] .home-track .media-card:is(:hover,:focus-visible) .media-card-caption { opacity: 1; }
-  [data-home-motion] .home-track .media-card-caption { transition: opacity .45s; }
-
-  [data-home-motion] [data-current] .home-works:not([data-gallery]) .home-section-heading h2 { animation: dg-fade 620ms both; }
-  [data-home-motion] [data-current] .home-works:not([data-gallery]) .home-divider { animation: dg-light 900ms 220ms both; transform-origin: center; }
-  [data-home-motion] [data-current] .home-works:not([data-gallery]) .home-works-title span:first-child { animation: dg-fade 740ms 480ms both; }
-  [data-home-motion] [data-current] .home-works:not([data-gallery]) .home-works-title span:last-child { animation: dg-arrive 900ms 720ms both; }
-  [data-home-motion] .home-ending:not([data-current]) :is(.contact-eyebrow,.contact-mail,.home-footer img,.footer-bottom) { opacity: 0; }
-  [data-home-motion] .home-ending .home-contact { position: relative; overflow: clip; }
-  [data-home-motion] .home-ending[data-current] .home-contact::before {
-    content: "";
-    position: absolute;
-    inset: 18% 0 5%;
-    pointer-events: none;
-    background: radial-gradient(ellipse 32% 1px, #fff, #b080ff80 30%, transparent),
-      radial-gradient(ellipse 28% 22%, #9a5aff60, transparent);
-    animation: dg-horizon 2100ms ease-in-out both;
-  }
-  [data-home-motion] .home-ending[data-current] .contact-eyebrow { animation: dg-arrive 820ms .15s both; }
-  [data-home-motion] .home-ending[data-current] .contact-mail { animation: dg-arrive 980ms .35s both; }
-  [data-home-motion] .home-ending[data-current] .home-footer img { animation: dg-light 1200ms .58s both; }
-  [data-home-motion] .home-ending[data-current] .footer-bottom { animation: dg-fade 800ms .95s both; }
+  [data-home-motion] .case-card:not([data-front],:hover,:focus-visible) .media-card-caption { opacity: 0; }
 }
 @media screen and (prefers-reduced-motion: no-preference) and (max-width: 900px) {
-  [data-home-motion] .home-track :is(.service-card,.case-card,.work-tile) { width: min(92cqw, 60svh); }
-  [data-home-motion] .home-track .work-tile { --media-card-ratio: .95; }
+  [data-home-motion] .home-track .case-card { width: min(92cqw, 60svh); --media-card-ratio: .84; }
   [data-home-motion] .home-track .service-card { width: min(94cqw, 74svh); }
   [data-home-motion] .home-track .service-info { padding: clamp(16px, 3svh, 26px); }
-  [data-home-motion] .home-track .case-card { --media-card-ratio: .84; }
-  [data-home-motion] .home-track .media-frame[data-front] { translate: 0 0; }
-  [data-home-motion] .home-track .media-frame[data-shown]:not([data-front]) {
-    translate: 0 calc(var(--age) * -6%);
-    scale: calc(1 - var(--age) * .065);
-    opacity: .76;
+  [data-home-motion] .home-track :is(.service-card,.case-card) {
+    translate: 0 calc((1 - var(--alpha)) * 26% - var(--age) * 6%);
+    scale: calc(.8 + .2 * var(--alpha) - var(--age) * .065);
   }
   [data-home-motion] .home-track .home-section-heading { padding-bottom: 6svh; }
-
 }

@@ -75,11 +75,13 @@ export default async function PreviewHomePage() {
         </div>
       </section>
 
-      <section className="home-section home-about" id="about">
-        <Heading>About me</Heading>
-        <p className="home-statement" data-reveal="text"><HighlightedStatement value={content.about.statement}/></p>
-        <Link href="/about" className="home-pill home-grid-cta home-center-cta" data-reveal="text" data-reveal-order={1}>{content.about.cta}</Link>
-      </section>
+      <div className="home-track" id="about">
+        <section className="home-section home-about">
+          <Heading>About me</Heading>
+          <p className="home-statement" data-reveal="text"><HighlightedStatement value={content.about.statement}/></p>
+          <Link href="/about" className="home-pill home-grid-cta home-center-cta" data-reveal="text" data-reveal-order={1}>{content.about.cta}</Link>
+        </section>
+      </div>
 
       <div className="home-track">
         <section className="home-section home-services">
@@ -140,19 +142,21 @@ export default async function PreviewHomePage() {
         </section>
       </div>
 
-      <section className="home-section home-capabilities">
-        <p className="home-statement" data-reveal="text"><HighlightedStatement value={content.capabilities.statement}/></p>
-        <div className="capabilities-content">
-          <div className="capabilities-grid">
-            {content.capabilities.columns.map((col, i) => (
-              <div key={col.title} data-reveal="text" data-reveal-order={i}><h3>{col.title}</h3>
-                {col.items.map(item => <p key={item}>{item}</p>)}
-              </div>
-            ))}
+      <div className="home-track">
+        <section className="home-section home-capabilities">
+          <p className="home-statement" data-reveal="text"><HighlightedStatement value={content.capabilities.statement}/></p>
+          <div className="capabilities-content">
+            <div className="capabilities-grid">
+              {content.capabilities.columns.map((col, i) => (
+                <div key={col.title} data-reveal="text" data-reveal-order={i}><h3>{col.title}</h3>
+                  {col.items.map(item => <p key={item}>{item}</p>)}
+                </div>
+              ))}
+            </div>
+            {content.capabilities.cvUrl && <a className="home-pill home-grid-cta" href={content.capabilities.cvUrl} data-reveal="text">Download CV</a>}
           </div>
-          {content.capabilities.cvUrl && <a className="home-pill home-grid-cta" href={content.capabilities.cvUrl} data-reveal="text">Download CV</a>}
-        </div>
-      </section>
+        </section>
+      </div>
 
       <div className="home-ending" id="contact">
         <section className="home-section home-contact">
