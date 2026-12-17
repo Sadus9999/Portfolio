@@ -7,6 +7,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { loadGallery } from "@/lib/r2"
 import { loadSiteContent } from "@/lib/site-content"
+import Meteors from "./Meteors"
 import WebGLHero from "./WebGLHero"
 import MobileMenu from "./MobileMenu"
 import MediaCard from "./MediaCard"
@@ -88,6 +89,7 @@ export default async function PreviewHomePage() {
         </div>
       </section>
 
+      <Meteors />
       <div className="home-track" id="about">
         <section className="home-section home-about">
           <Heading>About me</Heading>
