@@ -1,119 +1,144 @@
 "use client"
 
+import { useEffect, type RefObject } from "react"
 import { sectionScroll } from "./sectionScroll"
-import { useEffect } from "react"
-import type { RefObject } from "react"
+import { createTyping } from "./typing"
 
 export type RevealOptions = {
   from: "left" | "right" | "top" | "bottom"
   order: number
 }
 
-function smooth(value: number) {
-  const x = Math.min(1, Math.max(0, value))
-  return x * x * (3 - 2 * x)
+function showCards(panel: HTMLElement, step: number, cards: HTMLElement[], works: boolean) {
+  const count = Math.min(cards.length, works ? step : step + 1)
+  const final = works && step > cards.length
+  const services = panel.classList.contains("home-services")
+  panel.toggleAttribute("data-gallery", works && step > 0)
+  panel.toggleAttribute("data-complete", final)
+  const cta = panel.querySelector<HTMLElement>(".works-cta")
+  if (cta) cta.inert = !final
+  cards.forEach((card, i) => {
+    const age = count - i - 1
+    const visible = age >= 0
+    const side = age % 2 ? -1 : 1
+    card.inert = !visible
+    card.toggleAttribute("data-shown", visible)
+    card.toggleAttribute("data-front", age === 0)
+    card.style.zIndex = String(i + 1)
+    // Coordinates are relative to the card, so the composition scales with the viewport.
+    const x = services ? (i - (count - 1) / 2) * 105 : age > 0 ? side * (works ? 74 : 85) : 0
+    const y = works && age > 0 && count >= 4 ? (age > 2 ? 23 : -23) : 0
+    const scale = services || age <= 0 ? 1 : works ? .41 : .57
+    card.style.setProperty("--x", x + "%")
+    card.style.setProperty("--y", y + "%")
+    card.style.setProperty("--size", String(scale))
+    card.style.setProperty("--age", String(Math.max(0, age)))
+  })
 }
 
 export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabled: boolean) {
   useEffect(() => {
     const root = container.current
     if (!root || !enabled) return
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
-    const scenes = Array.from(root.querySelectorAll<HTMLElement>(
-      ".demigod-home > :is(.home-hero, .home-section, .home-ending)"
-    ), section => {
-      const hero = section.classList.contains("home-hero")
-      const ending = section.classList.contains("home-ending")
-      const elements = ending ? [section] : Array.from(
-        section.querySelectorAll<HTMLElement>(hero ? ".hero-content" : "[data-reveal]")
-      )
-      return {
-        section, hero, ending,
-        items: elements.map(element => ({
-          element,
-          delay: Math.min(3, Number(element.dataset.revealOrder) || 0) * .04,
-          direction: element.dataset.revealFrom,
-          depth: hero ? .30 : element.matches("h2, .home-divider") ? .32 :
-            element.dataset.reveal === "frame" ? .08 + .075 * (Number(element.dataset.revealOrder) || 0) : .15,
-          frame: element.dataset.reveal === "frame",
-          previous: NaN,
-          previousTravel: NaN,
-        })),
-      }
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
+    const typing = createTyping()
+    const scenes = Array.from(root.querySelectorAll<HTMLElement>(".demigod-home > :is(section,.home-track,.home-ending)"), track => {
+      const panel = track.querySelector<HTMLElement>(":scope > .home-section") ?? track
+      const works = panel.classList.contains("home-works")
+      const cards = Array.from(panel.querySelectorAll<HTMLElement>("[data-reveal=frame]"))
+      const steps = works ? cards.length + 1 : Math.max(0, cards.length - 1)
+      track.style.setProperty("--steps", String(steps))
+      return { track, panel, works, cards, steps, step: -1, active: false }
     })
-    const firstSection = root.querySelector<HTMLElement>(".home-about")
-    if (!firstSection) return
-    const viewport = firstSection
-    const stopScroll = sectionScroll(scenes.map(scene => scene.section), viewport, motion)
     let request = 0
-
+    function measure() {
+      const height = parseFloat(getComputedStyle(scenes[1].panel).minHeight) || innerHeight
+      return scenes.map(scene => {
+        const { top, height: total } = scene.track.getBoundingClientRect()
+        const distance = scene.steps ? total - scene.panel.offsetHeight : 0
+        return { scene, top, height, distance, total }
+      })
+    }
+    function stops() {
+      const max = document.documentElement.scrollHeight - innerHeight
+      const points: number[] = []
+      for (const { scene, top, height, distance, total } of measure()) {
+        const start = scrollY + top
+        for (let i = 0; i <= scene.steps; i++) points.push(start + distance * i / (scene.steps || 1))
+        // Preserve a reading stop for oversized CMS content and short landscape displays.
+        let y = start + distance
+        const end = start + total - height
+        while (end - y > 8) {
+          y = Math.min(end, y + height * .74)
+          points.push(y)
+        }
+      }
+      return points.map(y => Math.min(max, Math.max(0, Math.round(y))))
+    }
     function draw() {
       request = 0
       if (motion.matches) return
-      // Read layout before writing styles. The CSS minimum uses svh, independent of mobile toolbars.
-      const bounds = scenes.map(scene => scene.section.getBoundingClientRect())
-      const height = parseFloat(getComputedStyle(viewport).minHeight) || window.innerHeight
-      const updates = []
-      for (const [index, scene] of scenes.entries()) {
-        const { top, bottom } = bounds[index]
-        const exit = scene.ending ? 0 : smooth((.74 - bottom / height) / (scene.hero ? .31 : .38))
-        for (const item of scene.items) {
-          const { element, frame, delay } = item
-          let enter = scene.hero ? 1 : smooth((.74 - top / height - delay) / .40)
-          // Cards below the first screen of a tall grid enter as their own row arrives.
-          if (frame && enter > 0 && exit < 1) {
-            let y = top
-            for (let node: HTMLElement | null = element; node && node !== scene.section; node = node.offsetParent as HTMLElement | null) {
-              y += node.offsetTop
-            }
-            enter = Math.min(enter, smooth((1 - y / height - delay) / .26))
-          }
-          // Negative progress is entry, zero is the reading position, positive is exit.
-          const progress = Math.round((exit + enter - 1) * 1000) / 1000
-          // Hold the outgoing heading while the next layer moves into view.
-          const travel = Math.round(1000 * item.depth * Math.min(.72, Math.max(0, 1 - bottom / height))) / 1000
-          if (progress === item.previous && travel === item.previousTravel) continue
-          item.previousTravel = travel
-          item.previous = progress
-          updates.push({ item, progress, travel })
+      for (const { scene, top, height, distance, total } of measure()) {
+        const { track, panel, steps, works, cards } = scene
+        const active = top < height * .61 && top + total > height * .39
+        const step = distance > 0 ? Math.max(0, Math.min(steps, Math.floor(-top / distance * steps + .74))) : 0
+        if (scene.step !== step) {
+          scene.step = step
+          if (steps || cards.length) showCards(panel, step, cards, works)
         }
-      }
-      for (const { item: { element, direction }, progress, travel } of updates) {
-        const amount = Math.abs(progress)
-        const side = direction === "left" ? -1 : direction === "right" ? 1 : 0
-        // Offset some of the native scroll travel to keep the handoff near the center.
-        const shift = direction === "bottom" ? 4 : direction === "top" ? 16 : 10
-        element.style.setProperty("--reveal", String(1 - amount))
-        element.style.setProperty("--shift-x", (side * Math.max(0, -progress) * 4) + "vw")
-        element.style.setProperty("--shift-y", (travel * 100 + shift * Math.min(0, progress)) + "svh")
-        element.toggleAttribute("data-hidden-by-scroll", amount === 1)
+        if (scene.active !== active) {
+          scene.active = active
+          track.toggleAttribute("data-current", active)
+          if (active) {
+            const text = panel.querySelector<HTMLElement>(".home-statement")
+            if (text) typing.play(text, 1950, 260)
+            panel.querySelectorAll<HTMLElement>(".capabilities-grid > div").forEach((col, i) =>
+              typing.play(col, 960, 1940 + i * 230))
+          }
+        }
+        const exit = Math.min(1, Math.max(0, 1 - (top + total) / height))
+        const enter = Math.min(1, Math.max(0, top / height))
+        const fade = Math.max(0, 1 - Math.max(exit * 1.95, enter * 1.62))
+        track.style.setProperty("--scene-alpha", fade.toFixed(3))
+        track.style.setProperty("--drift", ((exit - enter) * 23).toFixed(2) + "svh")
       }
     }
-
     function schedule() {
       if (!request && !motion.matches) request = requestAnimationFrame(draw)
     }
     function configure() {
       root?.toggleAttribute("data-home-motion", !motion.matches)
-      schedule()
+      typing.finish()
+      for (const scene of scenes) {
+        scene.step = -1
+        scene.active = false
+        scene.track.removeAttribute("data-current")
+        for (const item of scene.panel.querySelectorAll<HTMLElement>("[inert]")) item.inert = false
+      }
+      draw()
     }
+    const stop = sectionScroll(stops, motion)
     const observer = new ResizeObserver(schedule)
-    for (const { section } of scenes) observer.observe(section)
+    for (const { track } of scenes) observer.observe(track)
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     motion.addEventListener("change", configure)
     configure()
+    // Hydration adds the sticky scroll distances above deep links.
+    const anchor = scenes.find(({ track }) => track.id && "#" + track.id === location.hash)
+    if (anchor && !motion.matches) anchor.track.scrollIntoView({ behavior: "instant" })
     return () => {
-      stopScroll()
+      stop()
       cancelAnimationFrame(request)
       observer.disconnect()
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
       motion.removeEventListener("change", configure)
+      typing.dispose()
       root.removeAttribute("data-home-motion")
-      for (const { items } of scenes) for (const { element } of items) {
-        element.removeAttribute("data-hidden-by-scroll")
-        for (const name of ["--reveal", "--shift-x", "--shift-y"]) element.style.removeProperty(name)
+      for (const { track } of scenes) {
+        track.removeAttribute("data-current")
+        for (const item of track.querySelectorAll<HTMLElement>("[inert]")) item.inert = false
       }
     }
   }, [container, enabled])

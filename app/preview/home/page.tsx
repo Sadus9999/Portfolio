@@ -10,6 +10,7 @@ import MediaCard from "./MediaCard"
 import HomeExperience from "./HomeExperience"
 import "./design.css"
 import "./home.css"
+import "./story.css"
 
 export const dynamic = "force-dynamic"
 
@@ -80,58 +81,64 @@ export default async function PreviewHomePage() {
         <Link href="/about" className="home-pill home-grid-cta home-center-cta" data-reveal="text" data-reveal-order={1}>{content.about.cta}</Link>
       </section>
 
-      <section className="home-section home-services">
-        <Heading>What I do?</Heading>
-        <div className="service-grid">
-          {content.services.map((service, i) => (
-            <article className="service-card media-frame" key={service.id} data-reveal="frame" data-reveal-from={(["left", "bottom", "right"] as const)[i % 3]} data-reveal-order={i % 3}>
-              {service.image && <img src={service.image} alt="" />}
-              <div className="service-info">
-                <h3>{service.title}</h3><p>{service.description}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <div className="home-track">
+        <section className="home-section home-services">
+          <Heading>What I do?</Heading>
+          <div className="service-grid">
+            {content.services.map((service, i) => (
+              <article className="service-card media-frame" key={service.id} data-reveal="frame" data-reveal-from={(["left", "bottom", "right"] as const)[i % 3]} data-reveal-order={i % 3}>
+                {service.image && <img src={service.image} alt="" />}
+                <div className="service-info">
+                  <h3>{service.title}</h3><p>{service.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
 
-      <section className="home-section home-cases" id="case-studies">
-        <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more ›</Link></div>
-        <div className="case-grid">
-          {content.caseStudies.map((item, i) => (
-            <MediaCard
-              key={item.id}
-              variant="case"
-              className={"case-card case-card-" + i}
-              href={item.href}
-              image={item.image}
-              title={item.title}
-              description={item.description}
-              reveal={{ from: (["left", "top", "right"] as const)[i % 3], order: i % 3 }}
-            />
-          ))}
-        </div>
-      </section>
+      <div className="home-track" id="case-studies">
+        <section className="home-section home-cases">
+          <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}>See more ›</Link></div>
+          <div className="case-grid">
+            {content.caseStudies.map((item, i) => (
+              <MediaCard
+                key={item.id}
+                variant="case"
+                className={"case-card case-card-" + i}
+                href={item.href}
+                image={item.image}
+                title={item.title}
+                description={item.description}
+                reveal={{ from: (["left", "top", "right"] as const)[i % 3], order: i % 3 }}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
 
-      <section className="home-section home-works" id="portfolio">
-        <Heading>Portfolio</Heading>
-        <h2 className="home-works-title"><span data-reveal="text">BEST</span><span data-reveal="text" data-reveal-order={1}>WORKS</span></h2>
-        <div className="works-grid">
-          {works.slice(0,5).map((item, i) => (
-            <MediaCard
-              key={item.id}
-              variant="portfolio"
-              className={"work-tile work-tile-" + i}
-              href={item.full}
-              image={item.thumbnail || item.full}
-              title={item.title || item.client}
-              description={item.client}
-              reveal={{ from: (["left", "bottom", "right", "right", "left"] as const)[i], order: i % 3 }}
-              external
-            />
-          ))}
-          <Link href="/portfolio" className="home-pill home-grid-cta works-cta" data-reveal="text" data-reveal-order={2}>SEE ALL WORKS</Link>
-        </div>
-      </section>
+      <div className="home-track" id="portfolio">
+        <section className="home-section home-works">
+          <Heading>Portfolio</Heading>
+          <h2 className="home-works-title"><span data-reveal="text">BEST</span><span data-reveal="text" data-reveal-order={1}>WORKS</span></h2>
+          <div className="works-grid">
+            {works.slice(0,5).map((item, i) => (
+              <MediaCard
+                key={item.id}
+                variant="portfolio"
+                className={"work-tile work-tile-" + i}
+                href={item.full}
+                image={item.thumbnail || item.full}
+                title={item.title || item.client}
+                description={item.client}
+                reveal={{ from: (["left", "bottom", "right", "right", "left"] as const)[i], order: i % 3 }}
+                external
+              />
+            ))}
+            <Link href="/portfolio" className="home-pill home-grid-cta works-cta" data-reveal="text" data-reveal-order={2}>SEE ALL WORKS</Link>
+          </div>
+        </section>
+      </div>
 
       <section className="home-section home-capabilities">
         <p className="home-statement" data-reveal="text"><HighlightedStatement value={content.capabilities.statement}/></p>
