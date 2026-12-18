@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, type RefObject } from "react"
+import { useLayoutEffect, type RefObject } from "react"
 import { clamp, portfolio, stack } from "./sectionScroll"
 import { homeAnchors } from "./homeAnchors"
 import { createTyping } from "./typing"
@@ -11,7 +11,7 @@ export type RevealOptions = {
 }
 
 export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabled: boolean) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = container.current
     if (!root || !enabled) return
     const motion = matchMedia("(prefers-reduced-motion: reduce)")
@@ -77,7 +77,39 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         }
       }
       const type = typing.sequence(writers)
-      return { track, panel, update, works: !!button, cards: cards.length, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
+      // Observe individual rows so long sections don't finish animating below the fold.
+      const items = panel.querySelectorAll<HTMLElement>(
+        ".home-section-heading h2, .home-divider, .home-heading-row > a, .home-statement, " +
+        ".home-works-title span, .rail-dots, .media-frame, .home-pill"
+      )
+      let activeEntries = false
+      let nextEntry = 0
+      const entries = new IntersectionObserver(changes => {
+        const now = performance.now()
+        for (const change of changes) {
+          const item = change.target as HTMLElement
+          if (!change.isIntersecting || item.dataset.mobileEntry !== "waiting") continue
+          entries.unobserve(item)
+          const delay = Math.max(0, nextEntry - now)
+          item.style.setProperty("--entry-delay", delay + "ms")
+          item.dataset.mobileEntry = "entering"
+          nextEntry = now + delay + 130
+        }
+      }, { rootMargin: "0px 0px -24px" })
+      function prepareEntries(active: boolean) {
+        if (!active && !activeEntries) return
+        activeEntries = active
+        entries.disconnect()
+        nextEntry = 0
+        for (const item of items) {
+          item.style.removeProperty("--entry-delay")
+          if (active) {
+            item.dataset.mobileEntry = "waiting"
+            entries.observe(item)
+          } else delete item.dataset.mobileEntry
+        }
+      }
+      return { track, panel, prepareEntries, update, works: !!button, cards: cards.length, type, layoutTitle, progress: -1, peak: 0, heading: -1 }
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const planet = hero.querySelector<HTMLElement>(".dg-hero-host")!
@@ -105,13 +137,14 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         // Cards scroll horizontally in their own rails. The page stays in normal flow.
         for (const { scene, top, height } of rows) {
           const replay = anchors.replay
-          const reset = top > vh || (replay?.track === scene.track && replay.elapsed === 0)
-          if (reset) {
+          if (replay?.track === scene.track && replay.elapsed === 0) {
+            scene.prepareEntries(true)
             scene.type("reset")
-            scene.panel.removeAttribute("data-shown")
-          } else if (top < vh * .88) {
-            scene.panel.toggleAttribute("data-shown", true)
-            scene.type(top + height < 0 ? "finish" : "play")
+          } else if (top + height < 0) {
+            scene.prepareEntries(false)
+            scene.type("finish")
+          } else if (top < innerHeight - 24) {
+            scene.type("play")
           }
         }
         const about = rows[0]
@@ -224,6 +257,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     function configure() {
       root?.toggleAttribute("data-home-motion", !motion.matches)
       for (const scene of scenes) {
+        scene.prepareEntries(mobile.matches && !motion.matches)
         scene.progress = -1
         scene.peak = 0
         scene.heading = -1
@@ -253,7 +287,10 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       window.removeEventListener("resize", schedule)
       motion.removeEventListener("change", configure)
       mobile.removeEventListener("change", configure)
-      for (const scene of scenes) scene.type("finish")
+      for (const scene of scenes) {
+        scene.prepareEntries(false)
+        scene.type("finish")
+      }
       typing.dispose()
       root.removeAttribute("data-home-motion")
       for (const scene of scenes) scene.update(1, true)

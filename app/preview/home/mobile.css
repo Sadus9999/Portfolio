@@ -163,10 +163,13 @@
 
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   .home-mobile-nav[open] nav { animation: mobile-enter .22s ease-out; }
-  [data-home-motion] .home-track section[data-shown] > :is(.home-section-heading,.home-heading-row,.service-grid,.works-grid),
-  [data-home-motion] .home-cases[data-shown] .case-card { animation: mobile-enter .55s ease-out backwards; }
-  [data-home-motion] .home-works[data-shown] .home-works-title span { animation: mobile-enter .55s .12s ease-out backwards; }
-  [data-home-motion] .home-works[data-shown] .home-works-title span:last-child { animation-delay: .26s; }
-  [data-home-motion] .home-track .home-works[data-shown] > .works-grid { animation-delay: .38s; }
+  [data-mobile-entry="waiting"]:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-mobile-entry="entering"]:focus-within { animation-duration: 0s; animation-delay: 0s; }
+  [data-mobile-entry="entering"] {
+    animation: mobile-enter .48s cubic-bezier(.22,1,.36,1) var(--entry-delay, 0ms) backwards;
+  }
 }
 @keyframes mobile-enter { from { opacity: 0; translate: 0 12px; } }
