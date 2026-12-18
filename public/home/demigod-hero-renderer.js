@@ -2,7 +2,7 @@
 (function(global){'use strict';
 const VERT=`attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}`;
 const FRAG=`precision highp float;
-uniform vec2 res; uniform float time,reveal,scroll,motion; uniform sampler2D tex; uniform float stormTest;
+uniform vec2 res,viewShift; uniform float time,reveal,scroll,motion; uniform sampler2D tex; uniform float stormTest;
 const float PI=3.14159265;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 rot(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
@@ -29,6 +29,7 @@ vec3 air(vec2 q,float r,vec3 L,float coverage){
 void main(){
  float ar=res.x/res.y;vec2 p=gl_FragCoord.xy/res.y;float mob=1.-smoothstep(.75,1.15,ar),tr=smoothstep(0.,.78,scroll),ex=smoothstep(1.05,1.90,scroll);
  float R=mix(mix(.73,.58,mob),min(.405,ar*.43),tr);vec2 C=vec2(ar*mix(mix(.96,1.10,mob),mix(min(.67,.96-.405/ar),.50,mob),tr),mix(.13,.25,mob)+tr*mix(.36,.24,mob)+ex*1.12);
+ C+=viewShift;
  vec2 l=normalize(vec2(-.73,.68));vec3 L=normalize(vec3(l,-.37));vec2 q=(p-C)/R;float r=length(q);// Analytic silhouette coverage: about 1.6 render pixels, independent of resolution.
  float aa=.80/max(1.,R*res.y);
  #ifdef DG_GRAD
@@ -37,7 +38,7 @@ void main(){
  float mask=1.-smoothstep(1.-aa,1.+aa,r);
  // Evaluate derivatives before the divergent silhouette branch.
  vec3 n=normalize(vec3(q,sqrt(max(0.,1.-r*r))));
- vec3 loc=rot(rz(n,-.17),time*.021+.37);vec2 tc=uv(loc);
+ vec3 loc=rot(rz(n,-.17),time*.021+.37+viewShift.x*.55);vec2 tc=uv(loc);
  #ifdef DG_GRAD
  vec2 gx=dFdx(tc),gy=dFdy(tc);
  gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
@@ -105,8 +106,8 @@ function makeGL(canvas,img){
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,seamGrad?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);if(seamGrad)gl.generateMipmap(gl.TEXTURE_2D);
  console.info('DEMIGOD planet seam filtering:',seamGrad?'wrapped gradients + mipmaps':'linear fallback');
- const u={};for(const k of ['res','time','reveal','scroll','motion','tex','stormTest'])u[k]=gl.getUniformLocation(prog,k);gl.uniform1i(u.tex,0);
- function draw(t,r,s,m,test=0){gl.uniform1f(u.stormTest,test);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform1f(u.time,t);gl.uniform1f(u.reveal,r);gl.uniform1f(u.scroll,s);gl.uniform1f(u.motion,m);gl.drawArrays(gl.TRIANGLES,0,3);}
+ const u={};for(const k of ['res','viewShift','time','reveal','scroll','motion','tex','stormTest'])u[k]=gl.getUniformLocation(prog,k);gl.uniform1i(u.tex,0);
+ function draw(t,r,s,m,test=0,x=0,y=0){gl.uniform2f(u.viewShift,x,y);gl.uniform1f(u.stormTest,test);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform1f(u.time,t);gl.uniform1f(u.reveal,r);gl.uniform1f(u.scroll,s);gl.uniform1f(u.motion,m);gl.drawArrays(gl.TRIANGLES,0,3);}
  return {draw,warm(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},dispose(){gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);}};
 }
 // A true software-rendered sphere if WebGL is unavailable. Resolution and update rate are capped.
@@ -147,9 +148,10 @@ const ROCKS=[{"v":[[0.1755,-0.0265,0.5198],[-0.2928,0.2145,0.8252],[-0.0977,-0.2
 function makeRocks(canvas){
  const ctx=canvas.getContext('2d');
  const rot=(v,a,b,c)=>{let [x,y,z]=v,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);let X=ca*x+sa*z,Z=-sa*x+ca*z,Y=cb*y-sb*Z;Z=sb*y+cb*Z;return [cc*X-sc*Y,sc*X+cc*Y,Z];};
- function draw(t,reveal,scroll,reduce){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);if(reveal<.005||reduce)return;
+ function draw(t,reveal,scroll,reduce,x=0,yShift=0){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);if(reveal<.005||reduce)return;
  const paths=[[.86,.19,.012,.014,.026],[.66,.35,.008,.010,.020],[.99,.53,.010,.007,.018]];
  for(let k=0;k<ROCKS.length;k++){let [start,y,size,speed,drift]=paths[k],f=((start-t*speed)%1.3+1.3)%1.3,px=w*(f-.10),py=h*(y+Math.sin(t*.09+k*2)*.025-scroll*.19+drift*Math.sin(t*.055+k)),rad=h*size;
+ const depth=1+size*55;px+=x*h*depth;py-=yShift*h*depth;
  if(px < -rad*2||px>w+rad*2||py< -rad*2||py>h+rad*2)continue;
  const mesh=ROCKS[k],v=mesh.v.map(p=>rot(p,t*(.23+k*.07)+k*.82,t*(.16+k*.025)+.5+k*.37,t*(.12+k*.05)+k));
  let faces=[];for(const [ia,ib,ic,grain] of mesh.f){let a=v[ia],b=v[ib],c=v[ic],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,ln=Math.hypot(nx,ny,nz);if(nz<=0)continue;let light=Math.max(0,(-.71*nx-.64*ny+.18*nz)/ln),shade=(13+light*94)*grain;faces.push({a,b,c,shade,z:(a[2]+b[2]+c[2])/3});}
@@ -251,19 +253,39 @@ function mount(host,opts={}){
  function finish(){if(state==='hero')return;if(introTimes.length){const a=introTimes.slice().sort((x,y)=>x-y);const c=closeTimes.slice().sort((x,y)=>x-y);introStats=` · Intro p95 ${a[Math.min(a.length-1,Math.floor(a.length*.95))].toFixed(1)} ms / max ${a.at(-1).toFixed(1)} ms${c.length?' · Close p95 '+c[Math.min(c.length-1,Math.floor(c.length*.95))].toFixed(1)+' ms':''}`; }state='hero';reveal=1;if(gl)gl.draw(t,1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);intro.hidden=true;intro.style.display='none';scene.style.opacity='1';if(!shown){shown=true;opts.onReady?.();}host.dispatchEvent(new CustomEvent('demigod:ready'));}
  function replay(){if(!ready||dead)return;introTimes=[];closeTimes=[];introStats='';shown=false;state='hold';start=performance.now();readyAt=start;zoomStart=0;reveal=0;scene.style.opacity='0';rocks.draw(t,0,offset,false);if(gl)gl.draw(t,1,0,0,0);intro.hidden=false;intro.style.display='';intro.classList.remove('dg-pass');intro.style.background='#000';logoWrap.style.opacity='0';if(logoMesh&&introBlur)setLogoScale(camera(.37).v,.37);setLogoScale(1);loader.style.opacity='1';skip.style.display='';setProgress(100);opts.onIntro?.();if(reduced.matches)finish();}
  function skipIntro(){if(ready)finish();else{skipPending=true;intro.style.display='none';reveal=1;}}skip.addEventListener('click',skipIntro);
+ // Pointer coordinates are normalized here and damped on the existing render clock.
+ const desktop=matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
+ let aimX=0,aimY=0,viewX=0,viewY=0;
+ function centerView(){aimX=aimY=0;}
+ function aim(e){
+   if(e.pointerType!=='mouse'||!desktop.matches||reduced.matches||state!=='hero'||!visible)return;
+   aimX=1-2*clamp(e.clientX/innerWidth);
+   aimY=2*clamp(e.clientY/innerHeight)-1;
+ }
+ window.addEventListener('pointermove',aim,{passive:true});
+ document.documentElement.addEventListener('pointerleave',centerView);
+ window.addEventListener('blur',centerView);
  function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}const firstFrame=prev===0;let raw=firstFrame?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
  if(mot&&active&&state==='hero')t+=dt;
  // The observer spans two hero heights. Frame the full planet at the start of About.
  const scrollY=Math.max(0,-hostTop)/Math.max(1,host.clientHeight/2);
  const target=reduced.matches?0:Math.min(1.95,scrollY);
  offset=firstFrame?target:offset+(target-offset)*(1-Math.exp(-dt*9));
+ const follow=mot&&desktop.matches&&active&&state==='hero'&&scene.dataset.renderer==='webgl';
+ if(!follow||scrollY>=.78){centerView();viewX=viewY=0;}
+ const blend=1-Math.exp(-dt*6);
+ viewX+=(aimX-viewX)*blend;
+ viewY+=(aimY-viewY)*blend;
+ // Use viewport-height units, like the shader. Settle before About reaches its final pose.
+ const weight=1-ease(scrollY/.78);
+ const dx=viewX*.022*weight,dy=viewY*.014*weight;
  const shade=1-.46*ease((scrollY-.28)/.56);
  const fade=1-ease((scrollY-1.50)/.40);
  scene.style.opacity=String(shade*fade*(state==='hero'?1:state==='zoom'?reveal:0));
  if(state==='loading'||state==='hold'){let a=ease((now-start)/430);logoWrap.style.opacity=String(a);loader.style.opacity=String(a);if(ready&&(reduced.matches||skipPending)){finish();}else if(ready&&now-readyAt>350&&now-start>620){state='zoom';introTimes=[];closeTimes=[];fpsStart=now;fpsFrames=0;zoomStart=now;loader.style.opacity='0';skip.style.display='none';intro.classList.add('dg-pass');}}
  if(state==='zoom'){let z=clamp((now-zoomStart)/2350);let q=z*z*(3-2*z);let scale=Math.exp(Math.log(155)*q);let open=ease((z-.16)/.38);reveal=open;intro.style.background='rgba(0,0,0,'+(1-open)+')';setLogoScale(scale,z);logoWrap.style.opacity=String(1-ease((z-.88)/.10));if(z>=1)finish();}
- if(state==='hero'&&reveal>.001&&active&&(mot||Math.abs(offset-drawOffset)>.0005||frameCount<2))rocks.draw(t,reveal,offset,reduced.matches);
- if(gl&&state==='hero'&&reveal>.001&&active&&(mot||frameCount<2||Math.abs(offset-drawOffset)>.0005)){gl.draw(t,reveal,offset,mot?1:0,stormPreview);drawOffset=offset;frameCount++;}
+ if(state==='hero'&&reveal>.001&&active&&(mot||Math.abs(offset-drawOffset)>.0005||frameCount<2))rocks.draw(t,reveal,offset,reduced.matches,dx,dy);
+ if(gl&&state==='hero'&&reveal>.001&&active&&(mot||frameCount<2||Math.abs(offset-drawOffset)>.0005)){gl.draw(t,reveal,offset,mot?1:0,stormPreview,dx,dy);drawOffset=offset;frameCount++;}
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;scene.classList.add('dg-no-gl');});
  const readyPromise=(async()=>{try{
@@ -276,7 +298,11 @@ function mount(host,opts={}){
  setProgress(30);let im=await imgLoad(assets.texture);setProgress(62);setProgress(82);if(dead)return;try{gl=makeGL(canvas,im);}catch(e){console.warn("WebGL unavailable; using software 3D renderer",e.message);let replacement=document.createElement("canvas");canvas.replaceWith(replacement);canvas=replacement;gl=await makeCPUWorker(canvas,im);if(dead){gl.dispose();return;}scene.dataset.renderer="software";}if(!scene.dataset.renderer)scene.dataset.renderer="webgl";resize();setProgress(94);if(gl.warm){gl.draw(0,1,0,1);await new Promise(r=>requestAnimationFrame(r));gl.warm();}gl.draw(0,1,0,0);setProgress(100);}catch(err){console.warn('DEMIGOD fallback:',err);scene.classList.add('dg-no-gl');setProgress(100);}if(dead)return;ready=true;readyAt=performance.now();if(reduced.matches||skipPending)finish();})();
  if(reduced.matches||opts.skipIntro){skipPending=true;intro.style.display='none';}
  opts.onIntro?.();raf=requestAnimationFrame(loop);
- return {ready:readyPromise,replay,skip:skipIntro,setMotion(v){desiredMotion=!!v;},setIntroBlur(v){introBlur=!!v;},setIntroFull(v){introFull=!!v;},setStormPreview(v){stormPreview=v?1:0;frameCount=0;},destroy(){dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener('resize',logoResize);gl?.dispose();scene.remove();intro.remove();host.style.position=oldPos;}};
+ return {ready:readyPromise,replay,skip:skipIntro,setMotion(v){desiredMotion=!!v;},setIntroBlur(v){introBlur=!!v;},setIntroFull(v){introFull=!!v;},setStormPreview(v){stormPreview=v?1:0;frameCount=0;},destroy(){
+ window.removeEventListener('pointermove',aim);
+ document.documentElement.removeEventListener('pointerleave',centerView);
+ window.removeEventListener('blur',centerView);
+ dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener('resize',logoResize);gl?.dispose();scene.remove();intro.remove();host.style.position=oldPos;}};
 }
 global.DemigodHero={mount};
 })(window);
