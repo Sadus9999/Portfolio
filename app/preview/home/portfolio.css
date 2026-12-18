@@ -1,4 +1,4 @@
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   [data-home-motion] #portfolio .home-works {
     display: grid;
     grid-template-columns: 100%;
@@ -81,17 +81,8 @@
     transition: background-color .25s, box-shadow .25s;
   }
 }
-@media screen and (prefers-reduced-motion: no-preference) and (max-width: 760px) and (orientation: portrait) {
-  [data-home-motion] #portfolio .works-grid { aspect-ratio: auto; height: min(164cqw, 74svh); }
-  [data-home-motion] #portfolio .home-works-title { top: 5%; font-size: 8cqw; }
-  [data-home-motion] #portfolio .home-divider { width: 30cqw; }
-  [data-home-motion] #portfolio .works-cta { left: 51.5%; width: 48.5%; top: 86.5%; }
-  [data-home-motion] #portfolio .media-card-caption { min-height: 0; padding: 8px; }
-  [data-home-motion] #portfolio .media-card-title { font-size: 12px; }
-}
-
 /* Interpolate the crop continuously as the board changes aspect ratio. */
-@media screen and (prefers-reduced-motion: no-preference) {
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   [data-home-motion] #portfolio .work-tile > img {
     --limit: 215cqh;
     --fade: clamp(0px, 100cqw - var(--limit), 12%);

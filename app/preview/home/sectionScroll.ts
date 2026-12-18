@@ -13,23 +13,13 @@ const desktop: Box[][] = [
   [...row, [2,70.3,3,18], [5,70.3,6.2,37]],
   [...row, [0,70.3,3,18], [3,70.3,5,29.7]],
 ]
-const pair: Box[] = [[0,17,48.5,25], [51.5,15,48.5,29]]
-const mobile: Box[][] = [
-  [[6,21,88,58]],
-  [[0,25,39,23], [42,17,58,39]],
-  [...pair, [0,46,63,34]],
-  [...pair, [0,46,40,25], [43,46,57,27]],
-  [...pair, [0,46,48.5,25], [51.5,46,48.5,25], [0,74,68,25]],
-  [...pair, [0,46,48.5,25], [51.5,46,48.5,25], [0,74,48.5,25]],
-]
-
 function reveal(item: HTMLElement, amount: number) {
   if (item.inert !== (amount < .05)) item.inert = amount < .05
   item.style.setProperty("--alpha", String(amount))
 }
 
-export function portfolio(cards: HTMLElement[], button: HTMLElement, p: number, portrait: boolean) {
-  const frames = portrait ? mobile : desktop
+export function portfolio(cards: HTMLElement[], button: HTMLElement, p: number) {
+  const frames = desktop
   // The lower row and CTA move further, so reserve more scroll for each of them.
   const first = Math.min(3, cards.length)
   const units = p * (first + (cards.length + 1 - first) * 1.25)
@@ -47,12 +37,12 @@ export function portfolio(cards: HTMLElement[], button: HTMLElement, p: number, 
     const [x,y,w,h] = box.map((v,j) => mix(before?.[j] ?? v, v, ease))
     // Bring a new neighbour in alongside the shrinking card, never over its caption.
     const left = last?.[i - 1]
-    const joinsRow = !before && left && (index === 1 || (portrait ? index === 3 : index === 2 || index === 4))
-    const startX = joinsRow ? left[0] + left[2] + (portrait ? 3 : 0) : x
+    const joinsRow = !before && left && (index === 1 || index === 2 || index === 4)
+    const startX = joinsRow ? left[0] + left[2] : x
     const position = mix(startX, x, ease)
-    card.style.setProperty("--x", portrait ? position + "%" : `calc(${position} * var(--column-step))`)
+    card.style.setProperty("--x", `calc(${position} * var(--column-step))`)
     card.style.setProperty("--y", y + "%")
-    card.style.setProperty("--w", portrait ? w + "%" : `calc(${w} * var(--column-step) - var(--tile-gap))`)
+    card.style.setProperty("--w", `calc(${w} * var(--column-step) - var(--tile-gap))`)
     card.style.setProperty("--h", h + "%")
   })
   reveal(button, index === cards.length ? ease : 0)

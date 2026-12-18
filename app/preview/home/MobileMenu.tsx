@@ -1,25 +1,45 @@
 "use client"
 
 import { Shine } from "./LinkText"
-import { useRef } from "react"
+import { Bars3Icon, XMarkIcon, HomeIcon, UserIcon, MagnifyingGlassIcon, PhotoIcon, EnvelopeIcon } from "@heroicons/react/24/outline"
+import { useEffect, useRef } from "react"
 
 const links = [
-  { href: "#top", label: "Home" },
-  { href: "#about", label: "About me" },
-  { href: "#case-studies", label: "Case Studies" },
-  { href: "#portfolio", label: "Portfolio" },
-  { href: "#contact", label: "Contact" },
+  { href: "#top", label: "Home", Icon: HomeIcon },
+  { href: "#about", label: "About me", Icon: UserIcon },
+  { href: "#case-studies", label: "Case Studies", Icon: MagnifyingGlassIcon },
+  { href: "#portfolio", label: "Portfolio", Icon: PhotoIcon },
+  { href: "#contact", label: "Contact", Icon: EnvelopeIcon },
 ]
 
 export default function MobileMenu() {
   const details = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const menu = details.current!
+    function outside(event: PointerEvent) {
+      if (!menu.contains(event.target as Node)) menu.open = false
+    }
+    function escape(event: KeyboardEvent) {
+      if (menu.open && event.key === "Escape") {
+        menu.open = false
+        menu.querySelector("summary")?.focus()
+      }
+    }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [])
+
   return (
     <details className="home-mobile-nav" ref={details}>
-      <summary aria-label="Toggle navigation">Menu</summary>
+      <summary aria-label="Toggle navigation"><Bars3Icon width={32} /><XMarkIcon width={32} /></summary>
       <nav aria-label="Mobile navigation">
-        {links.map(({ href, label }) => (
+        {links.map(({ href, label, Icon }) => (
           <a key={href} href={href} onClick={() => { if (details.current) details.current.open = false }}>
-            <Shine>{label}</Shine>
+            <Shine>{label}</Shine><Icon width={28} aria-hidden="true" />
           </a>
         ))}
       </nav>

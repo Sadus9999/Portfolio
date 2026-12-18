@@ -7,6 +7,8 @@
     translate: 0 calc(var(--departure) * 23svh);
   }
   [data-home-motion] .hero-note { translate: 0 calc(var(--departure) * -11.5svh); }
+}
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .home-track { overflow-anchor: none; --travel: 110svh; scroll-margin-top: 0; }
   #about.home-track { --travel: 85svh; }
   #portfolio.home-track { --travel: 340svh; }
@@ -72,14 +74,14 @@
     scale: calc(1.16 - .16 * var(--alpha));
   }
 }
-@media screen and (prefers-reduced-motion: no-preference) and (max-width: 900px) {
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) and (max-width: 900px) {
   [data-home-motion] .home-track .service-info { padding: clamp(16px, 3svh, 26px); }
   [data-home-motion] .home-track .service-info h3 { font-size: 19px; }
   [data-home-motion] .home-track .service-info p { font-size: 15px; }
   [data-home-motion] .home-track .home-section-heading { padding-bottom: 6svh; }
 }
 
-@media (min-width: 701px) {
+@media (min-width: 761px) {
   .home-cases .case-grid {
     display: grid;
     grid-template-columns: repeat(3,minmax(0,1fr));
@@ -102,7 +104,7 @@
     align-self: flex-end;
   }
 }
-@media screen and (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+@media screen and (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   /* Measured on the 511px high Figma row. Keep column widths independent of viewport height. */
   [data-home-motion] .home-cases .case-card {
     --media-card-ratio: auto;
@@ -112,45 +114,6 @@
   [data-home-motion] .home-cases .case-card-1 { min-height: var(--case-height); }
   [data-home-motion] .home-cases .case-card-2 { margin-top: calc(var(--case-height) * .225); }
 }
-@media screen and (max-width: 700px) and (prefers-reduced-motion: no-preference) {
-  [data-home-motion] .home-track .service-grid {
-    grid-auto-rows: 1fr;
-    gap: 1.8svh;
-  }
-  [data-home-motion] .home-track .service-card {
-    display: grid;
-    grid-area: auto;
-    grid-template-columns: 30% 1fr;
-    align-items: center;
-    width: 100%;
-    min-height: 19svh;
-    translate: 0 calc((1 - var(--alpha)) * 24px);
-    scale: none;
-  }
-  [data-home-motion] .service-card > img { height: 100%; max-height: none; }
-  [data-home-motion] .home-track .service-info { padding: 12px; }
-  [data-home-motion] .home-track .service-info h3 { font-size: 16px; margin-bottom: 6px; }
-  [data-home-motion] .home-track .service-info p { font-size: 14px; line-height: 1.4; }
-  [data-home-motion] .home-cases .case-grid {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    gap: 1.8svh;
-  }
-  [data-home-motion] .home-cases .case-card {
-    width: 90%;
-    min-height: 19svh;
-    --media-card-ratio: auto;
-  }
-  [data-home-motion] .home-cases .case-card-1 { align-self: center; min-height: 23svh; }
-  [data-home-motion] .home-cases .case-card-2 { align-self: flex-end; }
-  [data-home-motion] .home-cases .home-section-heading { padding-bottom: 1svh; }
-  [data-home-motion] .home-cases .home-heading-row > a {
-    margin: 0;
-    height: 44px;
-    justify-content: flex-end;
-  }
-}
 .home-cases .media-card-caption {
   align-items: flex-end;
   min-height: 0;
@@ -158,10 +121,3 @@
   padding-top: 30px;
 }
 .home-cases .media-card-title { line-height: 30px; }
-@media screen and (max-width: 375px) and (prefers-reduced-motion: no-preference) {
-  [data-home-motion] .home-track .home-statement { font-size: 20px; line-height: 1.45; }
-  [data-home-motion] .home-track .media-card-caption { padding: 12px; gap: 6px; }
-  [data-home-motion] .home-track .service-info { padding: 9px; }
-  [data-home-motion] .home-track .service-info h3 { font-size: 15px; }
-  [data-home-motion] .home-track .home-section-heading { padding-bottom: 2svh; }
-}

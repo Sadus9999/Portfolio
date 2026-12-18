@@ -15,7 +15,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     const root = container.current
     if (!root || !enabled) return
     const motion = matchMedia("(prefers-reduced-motion: reduce)")
-    const portrait = matchMedia("(max-width: 760px) and (orientation: portrait)")
+    const mobile = matchMedia("(max-width: 760px)")
     const typing = createTyping()
     const scenes = Array.from(root.querySelectorAll<HTMLElement>(".home-track"), track => {
       const panel = track.querySelector<HTMLElement>("section")!
@@ -25,9 +25,9 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const writers = Array.from(panel.querySelectorAll<HTMLElement>(".home-statement, .capabilities-grid > div"), typing.writer)
       const intro = button ? Array.from(panel.querySelectorAll<HTMLElement>(".home-section-heading, .home-works-title span")) : []
       function layoutTitle() {
-        if (!button) return
+        if (!button || mobile.matches) return
         const grid = button.parentElement!
-        const large = Math.min(grid.offsetWidth * (portrait.matches ? .16 : .085), grid.offsetHeight * .2)
+        const large = Math.min(grid.offsetWidth * .085, grid.offsetHeight * .2)
         // Each word starts centred on its own line and ends at its natural inline baseline.
         intro.forEach((item, i) => {
           const parent = item.offsetParent as HTMLElement
@@ -48,7 +48,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const first = 1 / (Math.min(3, cards.length) + Math.max(1, cards.length - 2) * 1.25)
           const firstEnd = .26 + .74 * first
           const gallery = p < firstEnd ? first * clamp((p - .135) / (firstEnd - .135)) : (p - .26) / .74
-          portfolio(cards, button, gallery, portrait.matches)
+          portfolio(cards, button, gallery)
         } else if (cards.length) stack(cards, p, services)
       }
       // Filter only the board animation. The document always follows native input.
@@ -101,6 +101,27 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const contactTop = contact.getBoundingClientRect().top
       const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
+      if (mobile.matches) {
+        // Cards scroll horizontally in their own rails. The page stays in normal flow.
+        for (const { scene, top, height } of rows) {
+          const replay = anchors.replay
+          const reset = top > vh || (replay?.track === scene.track && replay.elapsed === 0)
+          if (reset) {
+            scene.type("reset")
+            scene.panel.removeAttribute("data-shown")
+          } else if (top < vh * .88) {
+            scene.panel.toggleAttribute("data-shown", true)
+            scene.type(top + height < 0 ? "finish" : "play")
+          }
+        }
+        const about = rows[0]
+        const y = Math.min(0, about.top + about.height - vh)
+        const light = clamp(1 + y / (vh * .65))
+        planet.style.setProperty("--planet-hold", (light ? Math.max(0, -about.top) : 0) + "px")
+        planet.style.setProperty("--planet-y", Math.max(-vh, y) + "px")
+        planet.style.setProperty("--planet-light", String(light * light * (3 - 2 * light)))
+        return
+      }
       // Share the excess whitespace between outgoing and incoming panels.
       // The Portfolio intro is centred much lower than its final section label.
       const joins = rows.map(({ scene, top, before }, i) => {
@@ -207,7 +228,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         scene.peak = 0
         scene.heading = -1
         scene.type(motion.matches ? "finish" : "reset")
-        if (motion.matches) scene.update(1, true)
+        if (motion.matches || mobile.matches) scene.update(1, true)
         else scene.layoutTitle()
       }
       draw()
@@ -222,7 +243,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     window.addEventListener("scroll", schedule, { passive: true })
     window.addEventListener("resize", schedule)
     motion.addEventListener("change", configure)
-    portrait.addEventListener("change", configure)
+    mobile.addEventListener("change", configure)
     configure()
     return () => {
       cancelAnimationFrame(request)
@@ -231,7 +252,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       window.removeEventListener("scroll", schedule)
       window.removeEventListener("resize", schedule)
       motion.removeEventListener("change", configure)
-      portrait.removeEventListener("change", configure)
+      mobile.removeEventListener("change", configure)
       for (const scene of scenes) scene.type("finish")
       typing.dispose()
       root.removeAttribute("data-home-motion")

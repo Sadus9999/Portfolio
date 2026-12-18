@@ -19,7 +19,8 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
     stop()
     const panel = track.querySelector<HTMLElement>(":scope > section")
     const pinned = track.classList.contains("home-track")
-    const distance = pinned && panel ? track.offsetHeight - panel.offsetHeight : 0
+    const inset = parseFloat(getComputedStyle(track).scrollMarginTop) || 0
+    const distance = pinned && panel ? track.offsetHeight - panel.offsetHeight - inset : 0
     const start = performance.now()
     const length = track.id === "portfolio" ? 3350 : track.id === "about" ? 2100 : 1750
     let entered = -1

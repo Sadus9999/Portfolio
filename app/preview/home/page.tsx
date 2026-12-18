@@ -11,6 +11,7 @@ import Meteors from "./Meteors"
 import WebGLHero from "./WebGLHero"
 import { Shine, ButtonLabel } from "./LinkText"
 import HomeLogo from "./HomeLogo"
+import MobileRail from "./MobileRail"
 import MobileMenu from "./MobileMenu"
 import MediaCard from "./MediaCard"
 import HomeExperience from "./HomeExperience"
@@ -18,6 +19,7 @@ import "./design.css"
 import "./home.css"
 import "./story.css"
 import "./contact.css"
+import "./mobile.css"
 
 export const dynamic = "force-dynamic"
 
@@ -102,21 +104,23 @@ export default async function PreviewHomePage() {
         <section className="home-section home-services">
           <Heading>What I do?</Heading>
           <div className="service-grid">
-            {content.services.map((service, i) => (
-              <article className="service-card media-frame" key={service.id} data-reveal="frame" data-reveal-from={(["left", "bottom", "right"] as const)[i % 3]} data-reveal-order={i % 3}>
-                {service.image && <img src={service.image} alt="" />}
-                <div className="service-info">
-                  <h3>{service.title}</h3><p>{service.description}</p>
-                </div>
-              </article>
-            ))}
+            <MobileRail labels={content.services.map(item => item.title)}>
+              {content.services.map((service, i) => (
+                <article className="service-card media-frame" key={service.id} data-reveal="frame" data-reveal-from={(["left", "bottom", "right"] as const)[i % 3]} data-reveal-order={i % 3}>
+                  {service.image && <img src={service.image} alt="" />}
+                  <div className="service-info">
+                    <h3>{service.title}</h3><p>{service.description}</p>
+                  </div>
+                </article>
+              ))}
+            </MobileRail>
           </div>
         </section>
       </div>
 
       <div className="home-track" id="case-studies">
         <section className="home-section home-cases">
-          <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}><Shine>{"See more ›"}</Shine></Link></div>
+          <div className="home-heading-row"><Heading>Case Studies</Heading><Link href="/case-studies" data-reveal="text" data-reveal-order={1}><span className="case-link-wide"><Shine>{"See more ›"}</Shine></span><span className="case-link-small">see all cases &nbsp; &#8250;</span></Link></div>
           <div className="case-grid">
             {content.caseStudies.map((item, i) => (
               <MediaCard
@@ -139,19 +143,21 @@ export default async function PreviewHomePage() {
           <Heading>Portfolio</Heading>
           <h2 className="home-works-title"><span data-reveal="text">BEST</span><span data-reveal="text" data-reveal-order={1}>WORKS</span></h2>
           <div className="works-grid">
-            {works.slice(0,5).map((item, i) => (
-              <MediaCard
-                key={item.id}
-                variant="portfolio"
-                className={"work-tile work-tile-" + i}
-                href={item.full}
-                image={item.thumbnail || item.full}
-                title={item.title || item.client}
-                description={item.client}
-                reveal={{ from: (["left", "bottom", "right", "right", "left"] as const)[i], order: i % 3 }}
-                video={"mediaType" in item && item.mediaType === "video"}
-              />
-            ))}
+            <MobileRail labels={works.slice(0, 5).map(item => item.title || item.client)}>
+              {works.slice(0,5).map((item, i) => (
+                <MediaCard
+                  key={item.id}
+                  variant="portfolio"
+                  className={"work-tile work-tile-" + i}
+                  href={item.full}
+                  image={item.thumbnail || item.full}
+                  title={item.title || item.client}
+                  description={item.client}
+                  reveal={{ from: (["left", "bottom", "right", "right", "left"] as const)[i], order: i % 3 }}
+                  video={"mediaType" in item && item.mediaType === "video"}
+                />
+              ))}
+            </MobileRail>
             <Link href="/portfolio" className="home-pill home-grid-cta works-cta" data-reveal="text" data-reveal-order={2}><ButtonLabel>SEE ALL WORKS</ButtonLabel></Link>
           </div>
         </section>
