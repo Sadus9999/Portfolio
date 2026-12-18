@@ -68,23 +68,7 @@
   .home-section-heading { padding: 0 0 24px; }
   .home-track .home-section-heading { text-align: center; }
   .home-section-heading h2 { margin-bottom: 16px; letter-spacing: .51em; }
-  .home-divider, .home-works .home-divider {
-    width: 212px;
-    background: radial-gradient(ellipse at 22% 50%, #fff, transparent 20%), linear-gradient(90deg, #6746b0, #513882);
-    position: relative;
-  }
-  .home-track .home-divider { margin-inline: auto; }
-  .home-divider::after, .home-works .home-divider::after {
-    content: "";
-    position: absolute;
-    left: 22%;
-    top: 50%;
-    width: 48%;
-    height: 12px;
-    transform: translate(-50%,-50%);
-    background: radial-gradient(ellipse, white, #ad89f877 24%, transparent 65%);
-    filter: blur(4px);
-  }
+  .home-divider { width: 212px; margin-inline: auto; }
   .home-center-cta { margin-top: 40px; }
   .home-track .home-services { padding-top: 40px; }
   .home-services .home-section-heading { padding-bottom: 25px; }
