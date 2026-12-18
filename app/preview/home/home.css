@@ -230,12 +230,16 @@
   letter-spacing: .51em;
   text-shadow: 0 0 40px #9747ff;
 }
-.home-divider { height: 1px; }
+.home-divider {
+  height: 1px;
+  --line-background: linear-gradient(90deg, #b48ef5, #683fbe 39%, transparent);
+  --line-shadow: 0 0 10px #8850e0;
+}
 @media (width > 760px) {
   .home-divider:not(.home-works *) {
     width: clamp(120px,16.6vw,490px);
-    background: linear-gradient(90deg, #b48ef5, #683fbe 39%, transparent);
-    box-shadow: 0 0 10px #8850e0;
+    background: var(--line-background);
+    box-shadow: var(--line-shadow);
   }
   .home-divider:not(.home-works *)::after { content: none; }
 }

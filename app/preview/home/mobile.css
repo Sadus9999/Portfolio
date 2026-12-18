@@ -68,7 +68,13 @@
   .home-section-heading { padding: 0 0 24px; }
   .home-track .home-section-heading { text-align: center; }
   .home-section-heading h2 { margin-bottom: 16px; letter-spacing: .51em; }
-  .home-divider { width: 212px; margin-inline: auto; }
+  .home-track .home-divider { width: 212px; margin-inline: auto; }
+  .home-contact .home-divider {
+    width: clamp(120px,16.6vw,490px);
+    background: var(--line-background);
+    box-shadow: var(--line-shadow);
+  }
+  .home-contact .home-divider::after { content: none; }
   .home-center-cta { margin-top: 40px; }
   .home-track .home-services { padding-top: 40px; }
   .home-services .home-section-heading { padding-bottom: 25px; }
