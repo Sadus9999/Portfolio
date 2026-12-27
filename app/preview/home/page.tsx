@@ -51,6 +51,35 @@ const caseDescriptions: Record<string, string> = {
   corporate: "A corporate site showcasing packaging machinery and production lines.",
 }
 
+// The red and green channels bend the backdrop inward near each edge.
+// Keep the displacement map static while the WebGL scene moves behind it.
+const lensMap = "data:image/svg+xml," + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+    <linearGradient id="x">
+      <stop stop-color="#ff8000"/><stop offset=".12" stop-color="#948000"/>
+      <stop offset=".88" stop-color="#6c8000"/><stop offset="1" stop-color="#008000"/>
+    </linearGradient>
+    <linearGradient id="y" x2="0" y2="1">
+      <stop stop-color="#80ff00"/><stop offset=".12" stop-color="#809400"/>
+      <stop offset=".88" stop-color="#806c00"/><stop offset="1" stop-color="#800000"/>
+    </linearGradient>
+    <rect width="256" height="256" fill="url(#x)"/>
+    <rect width="256" height="256" fill="url(#y)" opacity=".5"/>
+  </svg>`)
+
+function CardGlass() {
+  return (
+    <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
+      <defs>
+        <filter id="dg-card-lens" x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage href={lensMap} preserveAspectRatio="none" result="lens" />
+          <feDisplacementMap in="SourceGraphic" in2="lens" scale="56" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+  )
+}
+
 export default async function PreviewHomePage() {
   const content = await loadSiteContent()
   const gallery = await loadGallery().catch(() => ({ items: [] }))
@@ -68,6 +97,7 @@ export default async function PreviewHomePage() {
   const introEnabled = h.introEnabled && (await cookies()).get(INTRO_SESSION_COOKIE)?.value !== INTRO_SESSION_VALUE
   return <HomeExperience introEnabled={introEnabled}>
     <main className="demigod-home">
+      <CardGlass />
       <header className="home-header">
         <HomeLogo />
         <nav className="home-nav" aria-label="Main navigation">

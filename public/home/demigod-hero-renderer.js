@@ -43,18 +43,18 @@ vec3 sunLight(vec2 v,float rad){
  float d=length(q),a=atan(q.y,q.x);
  float h=max(0.,d-1.),t=time*.18;
  vec3 glow=vec3(.29,.11,.68)*exp(-d*.37)*.24
-  +vec3(1.,.51,.32)*.18*exp(-h*1.6)
-  +vec3(1.,.79,.65)*.18*exp(-abs(q.y)*22.-abs(q.x)*.44);
+  +vec3(.47,.21,1.)*.18*exp(-h*1.6)
+  +vec3(.72,.52,1.)*.18*exp(-abs(q.y)*22.-abs(q.x)*.44);
  if(d<5.){
   vec2 polar=vec2(15.*a,2.7*h-t);
   float stream=plasma(polar+vec2(sin(a*7.+t+h)*1.5,t*.2));
   float rim=exp(-h*(12.-9.*stream));
-  glow+=vec3(1.,.37,.13)*(rim*(.7+3.*stream)+2.*pow(stream,5.)*exp(-h*1.74)*(1.-smoothstep(2.,4.,h)));
+  glow+=vec3(.45,.18,1.)*(rim*(.7+3.*stream)+2.*pow(stream,5.)*exp(-h*1.74)*(1.-smoothstep(2.,4.,h)));
   if(d<1.){
    vec2 u=q*8.+t;
    float granules=plasma(u*5.+3.*plasma(u));
    float lava=plasma(u-vec2(t,t*1.5)+granules);
-   glow=vec3(1.,.58,.27)*(.4+lava*2.4+granules)+vec3(1.,.93,.79)*2.3*(1.-d*d);
+   glow=vec3(.63,.41,1.)*(.4+lava*2.4+granules)+vec3(.96,.88,1.)*2.3*(1.-d*d);
   }
  }
  return glow;
@@ -65,28 +65,26 @@ vec3 world(vec3 n,vec3 light,int i){
  vec2 st=uv(spin);
  float cloud=plasma(st*vec2(18.,12.));
  float bands=field(vec2(axis.y*33.+cloud*1.6,.6));
- vec3 base=vec3(.48,.36,.41);
- if(i==3)base=vec3(1.,.68,.37);
- if(i==4)base=vec3(.94,.26,.12);
- if(i==5)base=mix(vec3(.53,.19,.12),vec3(1.,.79,.61),bands);
- if(i==6)base=mix(vec3(.48,.31,.52),vec3(1.,.83,.57),bands);
- if(i==7)base=vec3(.20,.75,.93);
- if(i==8)base=vec3(.14,.14,.95);
+ vec3 base=vec3(.42,.31,.64);
+ if(i==3)base=vec3(.84,.65,1.);
+ if(i==4)base=vec3(.49,.15,.86);
+ if(i==5)base=mix(vec3(.25,.09,.51),vec3(.85,.72,1.),bands);
+ if(i==6)base=mix(vec3(.31,.19,.53),vec3(.78,.65,1.),bands);
+ if(i==7)base=vec3(.39,.35,.93);
+ if(i==8)base=vec3(.21,.11,.73);
  float nd=dot(n,light);
  float rim=pow(1.-max(0.,n.z),3.);
  return base*(.38+cloud)*(.012+1.4*max(0.,nd))
        +vec3(.39,.29,1.)*rim*(.09+max(0.,nd));
 }
 void main(){
- float ar=res.x/res.y;vec2 p=gl_FragCoord.xy/res.y;float mob=1.-smoothstep(.75,1.15,ar),tr=smoothstep(0.,.78,scroll),ex=smoothstep(1.05,1.90,scroll);
- float R=mix(mix(.73,.58,mob),min(.405,ar*.43),tr);vec2 C=vec2(ar*mix(mix(.96,1.10,mob),mix(min(.67,.96-.405/ar),.50,mob),tr),mix(.13,.25,mob)+tr*mix(.36,.24,mob)+ex*1.12);
- C+=viewShift;
- if(pull>0.){
-  C=vec2(ar*.5,.5)+bodies[0].xy/(-bodies[0].z);
-  R=bodies[0].w/(-bodies[0].z);
- }
- float retreat=smoothstep(0.,.39,pull);
- vec2 l=normalize(vec2(-.73,.68));vec3 L=normalize(vec3(l,-.37));if(pull>0.) L=normalize(mix(L,normalize(bodies[1].xyz-bodies[0].xyz),retreat));vec2 q=(p-C)/R;float r=length(q);// Analytic silhouette coverage: about 1.6 render pixels, independent of resolution.
+ float ar=res.x/res.y;vec2 p=gl_FragCoord.xy/res.y; vec2 C=vec2(ar*.5,.5)+bodies[0].xy/(-bodies[0].z);
+ float R=bodies[0].w/(-bodies[0].z);
+ vec3 sun=bodies[1].xyz;
+ vec2 S=vec2(ar*.5,.5)+sun.xy/max(.01,-sun.z);
+ float solarRadius=bodies[1].w/max(.01,-sun.z);
+ float retreat=smoothstep(.0,.39,pull);
+ vec2 l=normalize(S-C);vec3 L=normalize(mix(normalize(vec3(l,-.37)),normalize(sun-bodies[0].xyz),retreat));vec2 q=(p-C)/R;float r=length(q);// Analytic silhouette coverage: about 1.6 render pixels, independent of resolution.
  float aa=.80/max(1.,R*res.y);
  #ifdef DG_GRAD
  aa=.65*max(fwidth(r),aa);
@@ -99,7 +97,7 @@ void main(){
  vec2 gx=dFdx(tc),gy=dFdy(tc);
  gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
  #endif
- vec2 S=C+l*(R*.995);vec2 v=p-S;float d=length(v);float a=atan(v.y,v.x);float pulse=1.+motion*(.035*sin(time*.27)+.013*sin(time*.13+1.));
+ vec2 v=p-(S+l*min(solarRadius,max(0.,R-length(S-C))));float d=length(v);float a=atan(v.y,v.x);float pulse=1.+motion*(.035*sin(time*.27)+.013*sin(time*.13+1.));
  // HDR sun, narrow photospheric disk, asymmetric diffraction and broad optical scatter.
  float star=step(.9988,hash(floor(p*res.y)))*.0015;
  vec3 bg=vec3(.000012,.000009,.000025)+star;
@@ -129,20 +127,20 @@ void main(){
  }
  bg=mix(bg,surface,mask)+air(q,r,L,mask)*pulse;
  // Camera bloom is added after occultation, not a floating light painted on the planet.
- float coreVisibility=smoothstep(.0,.018,.014-(R-length(S-C)));
+ float coreVisibility=1.-smoothstep(.0,.018,R-length(S-C)-solarRadius);
  float bloom=coreVisibility*(2.5*gauss(d,.010)+.75*gauss(d,.026)+.19*gauss(d,.078)+.035*gauss(d,.19));
  float flare=coreVisibility*(pow(abs(cos(a-2.37)),110.)*.025*exp(-d/.085)+pow(abs(cos(a-.61)),210.)*.018*exp(-d/.065));
  bg+=(vec3(1.,.92,1.)*bloom+vec3(.52,.38,1.)*flare)*pulse*(1.-retreat);
 
 
  float coverage=mask;
- if(pull>0.){
+ {
   vec3 rayDir=normalize(vec3(p-vec2(ar*.5,.5),-1.));
   float depth=mask>.5?(-bodies[0].z-n.z)/(-rayDir.z):1.e6;
-  vec3 sun=bodies[1].xyz;
-  vec2 delta=p-vec2(ar*.5,.5)-sun.xy/(-sun.z);
-  float radius=bodies[1].w/max(.01,-sun.z);
-  float strength=smoothstep(.03,.37,pull)*smoothstep(.2,1.3,radius*res.y);
+
+  vec2 delta=p-S;
+  float radius=solarRadius;
+  float strength=(.004+.996*smoothstep(0.,.42,pull))*smoothstep(.2,1.3,radius*res.y);
   if(-sun.z>1. && strength>0.){
    vec3 fire=sunLight(delta,max(radius,1./res.y))*strength;
    float disc=1.-smoothstep(.97,1.02,length(delta)/radius);
@@ -152,7 +150,8 @@ void main(){
     if(disc>.5)depth=-sun.z/(-rayDir.z);
    }else bg+=fire*(1.-mask);
   }
-  for(int i=2;i<9;i++){
+  float visibility=smoothstep(.04,.31,pull);
+  if(visibility>0.)for(int i=2;i<9;i++){
    vec3 center=bodies[i].xyz;
    float size=bodies[i].w;
    float along=dot(rayDir,center);
@@ -165,8 +164,8 @@ void main(){
     float hit=along-size*sqrt(1.-d2);
     if(hit<depth){
      vec3 normal=normalize(hit*rayDir-center);
-     bg=world(normal,light,i);
-     depth=hit;coverage=1.;
+     bg=mix(bg,world(normal,light,i),visibility);
+     depth=hit;coverage=mix(coverage,1.,visibility);
     }
    }
    if(i==6){
@@ -176,8 +175,8 @@ void main(){
     float ring=length(spot);
     if(plane>0. && plane<depth && ring>1.24 && ring<2.38){
      float shade=dot(spot,light)<0. && length(cross(spot,light))<1.?.12:1.;
-     float density=(.28+.57*field(vec2(ring*68.,.1)))*smoothstep(.0,.06,abs(ring-1.95));
-     bg=mix(bg,vec3(.75,.53,.42)*shade,density);
+     float density=visibility*(.28+.57*field(vec2(ring*68.,.1)))*smoothstep(.0,.06,abs(ring-1.95));
+     bg=mix(bg,vec3(.64,.43,1.)*shade,density);
      coverage=mix(coverage,1.,density);
     }
    }
@@ -235,10 +234,10 @@ function makeVoyage(gl,compile,main,portrait){
   float power=seed*seed*seed;
   float size=dust?clamp(190.*k,3.,64.):clamp((.86+power*1.86)*clamp(frame.y/640.,1.,1.85)+k*(local?.29:2.3),1.,12.);
   gl_PointSize=size;
-  vec3 color=mix(vec3(.46,.22,1.),vec3(.69,.78,1.),seed);
-  if(seed>.91) color=vec3(1.,.79,.66);
+  vec3 color=mix(vec3(.46,.22,1.),vec3(.64,.51,1.),seed);
+  if(seed>.91) color=vec3(.88,.81,1.);
   float core=1.-smoothstep(0.,620.,length(star.xyz));
-  if(!local) color=mix(color,vec3(1.,.68,.46),core*.83);
+  if(!local) color=mix(color,vec3(.79,.62,1.),core*.83);
   float brightness=local?(.26+.67*power)*(1.-smoothstep(.15,.83,g)):
     (dust?.040:(.049+.28*power))*smoothstep(.01,.46,g);
   tint=vec4(color,brightness*near*frame.w*eye.w);
@@ -292,7 +291,7 @@ function makeVoyage(gl,compile,main,portrait){
  // Orbit radius, body radius, starting angle and angular velocity.
  const orbits=[[11,1,-.95,.091],[0,2.45,0,0],[4.4,.42,2.7,.24],[7.2,.79,1.27,.133],
   [14,.65,3.55,.069],[19,2.48,.46,.046],[24,2.1,2.8,.034],[29,1.43,-1.92,.025],[34,1.36,-.45,.019]];
- function render(w,h,p,g,t,triangle,position){
+ function render(w,h,p,g,t,triangle,position,scroll=1,dx=0,dy=0){
   const ar=w/h, mob=1-ease((ar-.75)/.4);
   const tilt=.32+.46*mob;
   const track=1-ease((p-.27)/.73);
@@ -307,13 +306,43 @@ function makeVoyage(gl,compile,main,portrait){
   }
   const near=1/Math.min(.405,ar*.43),wide=Math.max(58,78/ar);
   const far=Math.max(3930,5100/ar);
-  const distance=near*Math.pow(wide/near,p)*Math.pow(far/wide,g);
+
   const cx=ar*((Math.min(.67,.96-.405/ar)-.5)*(1-mob));
+  // Match the opening eclipse by rotating the whole orbital plane around the Sun.
+  // Intersect the ray through the exposed limb with Earth's orbital sphere.
+  const approach=ease(scroll/.78);
+  const close=1/((.73-.15*mob)*(1-approach)+approach/near);
+  const hx=ar*((.46+.14*mob)*(1-approach))+cx*approach+dx;
+  const hy=(-.37+.12*mob)*(1-approach)-.01*approach+dy;
+  const distance=close*Math.pow(wide/close,p)*Math.pow(far/wide,g);
+  const lock=1-ease(p/.74);
+  if(lock>0){
+   const lx=-.73173,ly=.68160;
+   const u=hx+lx/close,v=hy+ly/close;
+   const bx=hx*close+lx*data[7]*.992,by=hy*close+ly*data[7]*.992;
+   const A=u*u+v*v+1,B=u*bx+v*by+close;
+   const D=(B+Math.sqrt(B*B-A*(bx*bx+by*by+close*close-121)))/A;
+   const tx=(bx-u*D)/11,ty=(by-v*D)/11,tz=(D-close)/11;
+   const ex=data[0]/11,ey=data[1]/11,ez=data[2]/11;
+   const ax=ey*tz-ez*ty,ay=ez*tx-ex*tz,az=ex*ty-ey*tx;
+   const len=Math.hypot(ax,ay,az);
+   if(len>1e-6){
+    const angle=Math.atan2(len,ex*tx+ey*ty+ez*tz)*lock;
+    const c=Math.cos(angle),s=Math.sin(angle)/len;
+    for(let i=0;i<data.length;i+=4){
+     const x=data[i],y=data[i+1],z=data[i+2];
+     const k=(ax*x+ay*y+az*z)*(1-c)/(len*len);
+     data[i]=x*c+(ay*z-az*y)*s+ax*k;
+     data[i+1]=y*c+(az*x-ax*z)*s+ay*k;
+     data[i+2]=z*c+(ax*y-ay*x)*s+az*k;
+    }
+   }
+  }
   const yaw=.43*g+.08*Math.sin(.024*t),inc=1.36-.57*g,roll=.42+.31*mob;
   const centerX=-1120*Math.cos(yaw),centerY=-1120*Math.sin(yaw)*Math.cos(inc);
   const pan=ease((g-.46)/.54);
-  const x=data[0]*track-cx*near*(1-p)+pan*(centerX*Math.cos(roll)-centerY*Math.sin(roll)-(.16-.09*mob)*ar*distance);
-  const y=data[1]*track+.01*near*(1-p)+pan*(centerX*Math.sin(roll)+centerY*Math.cos(roll)+(.10+.06*mob)*distance);
+  const x=data[0]*track-hx*close*(1-p)-mob*.16*ar*distance*ease(p/.3)*(1-ease((p-.38)/.44))+pan*(centerX*Math.cos(roll)-centerY*Math.sin(roll)-(.16-.09*mob)*ar*distance);
+  const y=data[1]*track-hy*close*(1-p)+pan*(centerX*Math.sin(roll)+centerY*Math.cos(roll)+(.10+.06*mob)*distance);
   const z=distance+data[2]*track;
   for(let i=0;i<data.length;i+=4){data[i]-=x;data[i+1]-=y;data[i+2]-=z;}
   gl.uniform4fv(bodies,data);gl.uniform1f(pullUniform,p);
@@ -348,7 +377,7 @@ function makeGL(canvas,img){
  const u={};for(const k of ['res','viewShift','time','reveal','scroll','motion','tex','stormTest'])u[k]=gl.getUniformLocation(prog,k);gl.uniform1i(u.tex,0);
  const trip=makeVoyage(gl,compile,prog,canvas.clientWidth<760);
  function draw(t,r,s,m,test=0,x=0,y=0,p=0,g=0,clock=0){gl.uniform2f(u.viewShift,x,y);gl.uniform1f(u.stormTest,test);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform1f(u.time,t);gl.uniform1f(u.reveal,r);gl.uniform1f(u.scroll,s);gl.uniform1f(u.motion,m); 
- trip.render(canvas.width,canvas.height,p,g,clock,buf,a);
+ trip.render(canvas.width,canvas.height,p,g,clock,buf,a,s,x,y);
  gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);}
  return {draw,warm(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},dispose(){trip.dispose();gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);}};
 }

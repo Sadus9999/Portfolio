@@ -11,7 +11,6 @@
   --dng-card-radius: 8px;
   --dng-card-shade: #0f012d;
   --dng-card-border: url("/home/card-frame.svg");
-  --dng-service-background: url("/home/service-card-background.svg");
   /* Intermediate stops reproduce the transparent color blending in the Figma render. */
   --dng-card-overlay: linear-gradient(180deg,
     rgba(44, 21, 92, 0) 62.53%,
@@ -25,13 +24,53 @@
   box-sizing: border-box;
   border: 1px solid transparent;
   border-radius: var(--dng-card-radius);
-  background: linear-gradient(#000, #000) padding-box, var(--dng-card-border) border-box;
+
   overflow: hidden;
 }
 
-.service-card.media-frame {
-  background: var(--dng-service-background) padding-box, var(--dng-card-border) border-box;
+.demigod-home .media-frame {
+  position: relative;
+  background: rgb(3 3 4 / .01);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
+
+/* The original frame SVG includes an opaque base. Use only its outer pixel. */
+.demigod-home .media-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: var(--dng-card-radius);
+  background: var(--dng-card-border);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.demigod-home .service-card.media-frame {
+  background:
+    radial-gradient(ellipse at 92% 4%, rgb(255 255 255 / .09), transparent 66%),
+    radial-gradient(ellipse at 0% 60%, rgb(255 255 255 / .08), transparent 76%),
+    rgb(3 3 4 / .6);
+}
+
+.demigod-home .service-card > :is(img, .service-info) { opacity: .9; }
+.demigod-home .media-card > img { opacity: .6; }
+.demigod-home .media-card:focus-visible > img { opacity: .8; }
+@media (hover: hover) and (pointer: fine) {
+  .demigod-home .media-card:hover > img { opacity: .8; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .demigod-home .media-card > img { transition: opacity .32s ease, transform .45s ease; }
+}
+
+/* Engines without SVG backdrop filters retain the soft glass surface. */
+@supports (backdrop-filter: url("#dg-card-lens")) and (-webkit-app-region: no-drag) {
+  .demigod-home .media-frame { backdrop-filter: url("#dg-card-lens") blur(5px); }
+}
+
 
 .service-card > img {
   display: block;
@@ -96,10 +135,9 @@
   object-fit: cover;
 }
 
-.media-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+.media-card::before {
+  position: relative;
+  align-self: stretch;
   z-index: 1;
   background: var(--dng-card-overlay);
   pointer-events: none;
