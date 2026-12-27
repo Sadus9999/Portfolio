@@ -114,7 +114,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const planet = hero.querySelector<HTMLElement>(".dg-hero-host")!
-    const updateCosmos = createCosmos(hero, planet)
+    const updateCosmos = createCosmos(planet)
     const contact = root.querySelector<HTMLElement>(".home-ending")!
     const contactHeading = contact.querySelector<HTMLElement>(".home-section-heading h2")!
     let request = 0
