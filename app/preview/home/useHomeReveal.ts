@@ -133,7 +133,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       // A stable viewport keeps the timeline still when mobile browser controls collapse.
       const vh = hero.offsetHeight || innerHeight
       const { top: contactTop, height: contactHeight } = contact.getBoundingClientRect()
-      updateCosmos(rows[0].top, rows[1].top, contactTop, vh - contactHeight, vh)
+      updateCosmos(rows[0].top, rows[0].top + rows[0].height, contactTop, vh - contactHeight, vh)
       const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
       if (mobile.matches) {
@@ -200,7 +200,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         }
         offset += (joins[i + 1] ?? 0) * .38 - joins[i] * .62
         const fade = next && (next.scene.cards || next.scene.works) && !next.scene.peak
-          ? clamp((next.top / vh - .24) / .58) : 1
+          ? clamp(((i === 0 ? top + height : next.top) / vh - .24) / .58) : 1
         const opacity = fade * fade * (3 - 2 * fade)
         const visibility = String(opacity)
         if (panel.style.getPropertyValue("--outgoing") !== visibility) panel.style.setProperty("--outgoing", visibility)

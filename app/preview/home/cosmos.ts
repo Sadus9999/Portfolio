@@ -15,10 +15,10 @@ export function createCosmos(hero: HTMLElement, planet: HTMLElement) {
   let previous = ""
 
   // All distances come from the same layout pass as sticky sections. No second clock.
-  return function update(aboutTop: number, servicesTop: number, contactTop: number, end: number, vh: number) {
-    const travel = Math.max(0, vh - servicesTop)
-    const span = Math.max(vh, contactTop - servicesTop + vh)
-    const pull = ease(travel / (1.65 * vh))
+  return function update(aboutTop: number, aboutBottom: number, contactTop: number, end: number, vh: number) {
+    const travel = Math.max(0, vh - aboutBottom)
+    const span = Math.max(vh, contactTop - aboutBottom + vh)
+    const pull = ease(travel / (1.14 * vh))
     const progress = Math.min(1, travel / span)
     const far = ease((progress - .43) / .57)
     const finale = ease((vh * 1.55 - contactTop) / Math.max(1, vh * 1.55 - end))
@@ -46,9 +46,9 @@ export function createCosmos(hero: HTMLElement, planet: HTMLElement) {
     disk.style.transform = `scale(${3.5 - 2.5 * galaxy}) rotate(${(1 - galaxy) * 21}deg)`
 
     const visible = ease(pull * 1.8) * (1 - ease(galaxy * 1.5))
-    plane.style.opacity = String(visible * (.68 - .17 * pull))
+    plane.style.opacity = String(visible * (.49 + .45 * (1 - ease((travel / vh - 1.18) / .72))))
     if (!visible) return
-    const zoom = Math.exp(1.05 * (1 - pull) - .68 * progress - 3.8 * galaxy)
+    const zoom = Math.exp(1.05 * (1 - pull) - .4 * progress - 3.8 * galaxy)
     plane.style.transform = `scale(${zoom})`
     bodies.forEach((body, i) => {
       const { angle, radius } = orbits[i]

@@ -19,8 +19,8 @@
 .spiral-disk {
   width: min(112vw, 190lvh);
   aspect-ratio: 2240 / 1410;
-  top: 54%;
-  left: 63%;
+  top: 62%;
+  left: 70%;
   translate: -50% -50%;
   background: url("/home/spiral.webp") center / contain no-repeat;
   mask-image: radial-gradient(ellipse at center, #ffffffad 0%, #fff 23%, transparent 71%);
@@ -65,9 +65,18 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .solar-plane { width: 112vw; left: 50%; rotate: -47deg; }
-  .spiral-disk { width: 142vw; left: 57%; top: 68%; }
+  .spiral-disk { width: 142vw; left: 57%; top: 73%; }
 }
 @media (prefers-reduced-motion: reduce), (scripting: none) {
   .cosmic-depth { display: none; }
   .contact-sky { background: url("/home/spiral.webp") center / contain no-repeat; }
 }
+
+/* Give the full system a clear view between About and the first service card. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-home-motion] #about { margin-bottom: 105svh; }
+  @media (max-width: 760px) {
+    [data-home-motion] #about { margin-bottom: 84svh; }
+  }
+}
+.contact-address { filter: drop-shadow(0 1px 5px #000) drop-shadow(0 0 12px #000); }
