@@ -6,7 +6,7 @@ import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { loadGallery } from "@/lib/r2"
-import { loadSiteContent } from "@/lib/site-content"
+import { defaultSiteContent, loadSiteContent } from "@/lib/site-content"
 import Meteors from "./Meteors"
 import WebGLHero from "./WebGLHero"
 import { Shine, ButtonLabel } from "./LinkText"
@@ -24,12 +24,16 @@ import "./cosmos.css"
 
 export const dynamic = "force-dynamic"
 
+// Only the development homepage can opt into repository fixtures.
+const localPreview = process.env.NODE_ENV === "development" && process.env.DEMIGOD_LOCAL_PREVIEW === "1"
+const homeContent = () => localPreview ? Promise.resolve(defaultSiteContent) : loadSiteContent()
+
 // Use the same geometry as the header, with individually drawable paths in the footer.
 const wordmark = readFileSync(join(process.cwd(), "public/home/demigod-wordmark.svg"), "utf8")
 const paths = Array.from(wordmark.matchAll(/<path d="([^"]+)"/g), match => match[1])
 
 export async function generateMetadata(): Promise<Metadata> {
-  const c = await loadSiteContent()
+  const c = await homeContent()
   return { title: c.seo.title, description: c.seo.description }
 }
 
@@ -81,8 +85,8 @@ function CardGlass() {
 }
 
 export default async function PreviewHomePage() {
-  const content = await loadSiteContent()
-  const gallery = await loadGallery().catch(() => ({ items: [] }))
+  const content = await homeContent()
+  const gallery = localPreview ? { items: [] } : await loadGallery().catch(() => ({ items: [] }))
   const published = gallery.items.filter(x => x.published).sort((a,b) => a.order - b.order)
   const selected = content.featuredWorkIds.map(id => published.find(item => item.id === id)).filter((x): x is (typeof published)[number] => !!x)
   const originalFigmaWorks = [

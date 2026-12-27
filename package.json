@@ -1,6 +1,7 @@
 {
   "scripts": {
     "dev": "next dev",
+    "preview:local": "node scripts/preview-local.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -22,3 +23,4 @@
     "@types/react-dom": "19.1.9"
   }
 }
+

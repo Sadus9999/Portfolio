@@ -10,7 +10,20 @@ Stan na 18 grudnia 2026. Michał projektuje w Figmie i ocenia kolejne iteracje n
 - W commicie z tym dokumentem dochodzi istniejąca lokalna zmiana w `app/cms/CmsClient.tsx` dodająca filtr **Concept Art (No AI)**. Nie wymaga migracji danych. Nie publikowano treści CMS w ramach przekazania.
 - Ostatnie zadanie wizualne jest wdrożone. Następny krok to ocena subtelności ruchu na sprzęcie Michała i kontrola mobilna. Nie ma decyzji o uruchomieniu produkcji.
 
-## Drugi komputer
+## Lokalny podgląd strony bez kluczy CMS
+
+Do sprawdzania wyglądu i animacji wystarczą Git, Node.js 24 z npm i dostęp do repozytorium. Na Windows uruchom w PowerShellu w nowej lokalizacji
+
+```powershell
+git clone --branch feature/homepage-cms-v2 --single-branch https://github.com/Sadus9999/Portfolio.git "$HOME\DEMIGOD-Preview"
+if ($LASTEXITCODE -eq 0) { & "$HOME\DEMIGOD-Preview\Preview.cmd" }
+```
+
+Przy kolejnych uruchomieniach otwórz `Preview.cmd` w tym folderze. Po komunikacie Ready otwórz [podgląd](http://127.0.0.1:3000/preview/home). Zatrzymaj serwer przez Ctrl+C. Skrypt nie aktualizuje kodu z GitHuba. Jeśli potrzebujesz najnowszych zmian, w czystej kopii gałęzi roboczej wykonaj `git pull --ff-only`. Po zmianie zależności wykonaj ponownie `npm.cmd install --no-package-lock`.
+
+Na innych systemach w katalogu repozytorium uruchom `npm install --no-package-lock`, a potem `npm run preview:local`. Serwer nasłuchuje tylko na 127.0.0.1. Tryb lokalny dotyczy strony /preview/home i jej metadanych. Korzysta z treści domyślnych i grafik z repozytorium. Google Fonts wymaga internetu. Do kontroli opublikowanych treści CMS użyj zwykłego trybu z R2. Nie kopiuj sekretów do tej kopii testowej.
+
+## Drugi komputer z dostępem do CMS
 
 Potrzebujesz dostępu do GitHub, Node.js i npm. Sprawdzone lokalnie na Windows z Node 24.12.0 i npm 11.6.2. Projekt używa Next.js 15.5.28 App Router, React 19.1.1 i TypeScript 5.9.2. Repozytorium nie zawiera lockfile. W świeżym katalogu w PowerShell wykonaj
 
@@ -94,3 +107,4 @@ Przed kolejnym wydaniem sprawdź na aktualnym Preview
 - [ ] Docelowe adresy i treści. W tej rewizji brak osobnych stron App Router dla `/about`, `/case-studies` i `/portfolio`. Linki w interfejsie nie oznaczają gotowych podstron. Sprawdź też URL do CV i docelowe linki społecznościowe.
 
 Przed pushem sprawdź `git status -sb`, `git diff --cached --check` i zakres commitu. Next może dopisać do śledzonego `next-env.d.ts` odwołanie do wygenerowanych typów z `.next`. Odróżnij zmiany generatora od pracy użytkownika. Po pushu porównaj SHA lokalne, GitHub i Vercel Preview. Przy zmianie komputera pobierz najnowszy commit przed dalszą edycją.
+
