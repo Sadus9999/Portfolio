@@ -9,13 +9,6 @@
   pointer-events: none;
   mask-image: linear-gradient(transparent, black 27%, black 70%, transparent 96%);
 }
-.contact-waves {
-  position: absolute;
-  inset: 4% -4% -4%;
-  background: url("/home/contact-background.png") center 48% / cover no-repeat;
-  translate: var(--pan-x,0) var(--pan-y,0);
-  transition: translate .8s ease-out;
-}
 .contact-dust { position: absolute; inset: 0; translate: calc(var(--pan-x,0) * -1.5) calc(var(--pan-y,0) * -1.5); transition: translate .6s ease-out; }
 .contact-dust i {
   position: absolute;
@@ -140,7 +133,6 @@
     animation: contact-draw 2.4s cubic-bezier(.27,.53,.2,1) both;
   }
   .contact-pulse { animation: contact-energy 1.2s ease-out both; }
-  .home-ending[data-active] .contact-waves { animation: contact-tide 19s ease-in-out infinite alternate; }
   .home-ending[data-active] .contact-dust i { animation-name: contact-drift; animation-iteration-count: infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -162,7 +154,6 @@
   54% { clip-path: circle(72% at 50% 55%); opacity: .9; }
   100% { clip-path: circle(74% at 50% 55%); opacity: 0; }
 }
-@keyframes contact-tide { from { transform: translate(-1%,1%); } to { transform: translate(1%,-2%) scale(1.055); } }
 @keyframes contact-drift {
   0%,100% { opacity: 0; }
   45% { opacity: .6; }

@@ -20,6 +20,8 @@ import "./home.css"
 import "./story.css"
 import "./contact.css"
 import "./mobile.css"
+import "./cosmos.css"
+import System from "./System"
 
 export const dynamic = "force-dynamic"
 
@@ -80,6 +82,7 @@ export default async function PreviewHomePage() {
 
       <section className="home-hero" id="top">
         <WebGLHero introEnabled={introEnabled} />
+        <System />
         <div className="hero-content">
           <p className="hero-note hero-note-left">{h.leftNote}</p>
           <p className="hero-note hero-note-right">{h.rightNote}</p>

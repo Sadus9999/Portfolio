@@ -350,7 +350,7 @@
 .capabilities-grid p { margin:0; line-height:1.6; font-size:clamp(14px,1.9vw,40px); }
 .capabilities-content > .home-pill { margin-top: clamp(24px,2.5vw,65px); }
 
-/* Exact user-supplied cosmic landscape from Figma, not an invented gradient. */
+
 .home-contact {
   min-height: clamp(410px,31.9vw,1100px);
   background-color: #000;
@@ -463,7 +463,10 @@
   height: 200%;
   opacity: var(--planet-light, 1);
 }
-[data-home-motion] .dg-hero-host .dg-scene { translate: 0 var(--planet-y, 0px); }
+[data-home-motion] .dg-hero-host .dg-scene {
+  scale: var(--planet-scale, 1);
+  translate: var(--planet-path, 0 0);
+ }
 .home-hero ~ .home-section { position: relative; }
 .home-about .home-statement { text-shadow: 0 1px 5px #000; }
 .home-hero .hero-content { position: relative; z-index: 1; pointer-events: none; }

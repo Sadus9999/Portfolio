@@ -89,7 +89,6 @@ export default function ContactScene({ email, eyebrow, heading, outline, childre
   return (
     <div className="home-ending" id="contact" ref={scene}>
       <div className="contact-sky" aria-hidden="true">
-        <div className="contact-waves" />
         <div className="contact-dust">
           {Array.from({ length: 36 }, (_, i) => <i key={i} style={{
             left: (i * 37.19 % 100) + "%", top: (30 + i * 19.7 % 58) + "%",

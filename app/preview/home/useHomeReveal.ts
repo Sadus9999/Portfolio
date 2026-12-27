@@ -3,6 +3,7 @@
 import { useLayoutEffect, type RefObject } from "react"
 import { clamp, portfolio, stack } from "./sectionScroll"
 import { homeAnchors } from "./homeAnchors"
+import { createCosmos } from "./cosmos"
 import { createTyping } from "./typing"
 
 export type RevealOptions = {
@@ -113,6 +114,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     })
     const hero = root.querySelector<HTMLElement>(".home-hero")!
     const planet = hero.querySelector<HTMLElement>(".dg-hero-host")!
+    const updateCosmos = createCosmos(hero, planet)
     const contact = root.querySelector<HTMLElement>(".home-ending")!
     const contactHeading = contact.querySelector<HTMLElement>(".home-section-heading h2")!
     let request = 0
@@ -130,7 +132,8 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       })
       // A stable viewport keeps the timeline still when mobile browser controls collapse.
       const vh = hero.offsetHeight || innerHeight
-      const contactTop = contact.getBoundingClientRect().top
+      const { top: contactTop, height: contactHeight } = contact.getBoundingClientRect()
+      updateCosmos(rows[0].top, rows[1].top, contactTop, vh - contactHeight, vh)
       const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
       if (mobile.matches) {
@@ -147,12 +150,6 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
             scene.type("play")
           }
         }
-        const about = rows[0]
-        const y = Math.min(0, about.top + about.height - vh)
-        const light = clamp(1 + y / (vh * .65))
-        planet.style.setProperty("--planet-hold", (light ? Math.max(0, -about.top) : 0) + "px")
-        planet.style.setProperty("--planet-y", Math.max(-vh, y) + "px")
-        planet.style.setProperty("--planet-light", String(light * light * (3 - 2 * light)))
         return
       }
       // Share the excess whitespace between outgoing and incoming panels.
@@ -207,18 +204,6 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         const opacity = fade * fade * (3 - 2 * fade)
         const visibility = String(opacity)
         if (panel.style.getPropertyValue("--outgoing") !== visibility) panel.style.setProperty("--outgoing", visibility)
-        if (track.id === "about") {
-          // The renderer reads the host rect. Hold its camera at one Hero height,
-          // then move the fixed canvas with About, including the return path.
-          const exitY = Math.min(0, stickyY + offset)
-          const light = clamp(1 + exitY / (vh * .65))
-          const alpha = Math.min(opacity, light * light * (3 - 2 * light))
-          // Release the host once hidden so its IntersectionObserver pauses WebGL.
-          const hold = alpha > 0 ? Math.max(0, -top) : 0
-          planet.style.setProperty("--planet-hold", hold + "px")
-          planet.style.setProperty("--planet-y", Math.max(-vh, exitY) + "px")
-          planet.style.setProperty("--planet-light", String(alpha))
-        }
         // Contact is in normal flow. Keep it and Experience moving together on both passes.
         if (!next && top <= -distance) {
           const gap = Math.max(0, row.after + contactInset - vh * .1)
