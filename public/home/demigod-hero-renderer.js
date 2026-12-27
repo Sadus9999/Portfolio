@@ -262,7 +262,7 @@ function makeVoyage(gl,compile,main,portrait){
   let seed=87341;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const scatter=()=>rand()+rand()+rand()-1.5;
-  count=portrait?48000:92000;
+  count=portrait?26000:92000;
   const cloud=new Float32Array(count*4);
   for(let i=0;i<count;i++){
    const j=i*4;
@@ -350,12 +350,12 @@ function makeVoyage(gl,compile,main,portrait){
   if(!count)populate();
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0);
-  gl.uniform4f(eye,x,y,z,portrait?1.13:1);
+  gl.uniform4f(eye,x,y,z,portrait?1.65:1);
   gl.uniform4f(frame,ar,h,g,ease(p*3));
   gl.uniform3f(orientation,yaw,inc,roll);
   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  gl.drawArrays(gl.POINTS,0,g?count:2200);
+  gl.drawArrays(gl.POINTS,0,g>.01?count:2200);
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.disableVertexAttribArray(attr);gl.useProgram(main);
   gl.bindBuffer(gl.ARRAY_BUFFER,triangle);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
@@ -520,7 +520,7 @@ function mount(host,opts={}){
  if(dead)return;
  const box={width:scene.clientWidth,height:scene.clientHeight};
  if(!box.width||!box.height)return;
- const cap=opts.maxDpr||1.5;const limit=opts.maxPixels||2200000;let d=Math.min(devicePixelRatio||1,cap,Math.sqrt(limit/Math.max(1,box.width*box.height)));let cw=Math.max(1,Math.round(box.width*d*qualityScale)),ch=Math.max(1,Math.round(box.height*d*qualityScale));if(gl?.resize)gl.resize(cw,ch);else{if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;}if(rockCanvas.width!==cw)rockCanvas.width=cw;if(rockCanvas.height!==ch)rockCanvas.height=ch;if(gl)gl.draw(t,state==='hero'?reveal:1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview,0,0,pull,galaxy,clock);}
+ const cap=opts.maxDpr||(box.width<=760?1.1:1.5);const limit=opts.maxPixels||2200000;let d=Math.min(devicePixelRatio||1,cap,Math.sqrt(limit/Math.max(1,box.width*box.height)));let cw=Math.max(1,Math.round(box.width*d*qualityScale)),ch=Math.max(1,Math.round(box.height*d*qualityScale));if(gl?.resize)gl.resize(cw,ch);else{if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;}if(rockCanvas.width!==cw)rockCanvas.width=cw;if(rockCanvas.height!==ch)rockCanvas.height=ch;if(gl)gl.draw(t,state==='hero'?reveal:1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview,0,0,pull,galaxy,clock);}
  const ro=new ResizeObserver(resize);ro.observe(scene);resize();const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{rootMargin:'100px'});io.observe(host);
  function finish(){if(state==='hero')return;if(introTimes.length){const a=introTimes.slice().sort((x,y)=>x-y);const c=closeTimes.slice().sort((x,y)=>x-y);introStats=` · Intro p95 ${a[Math.min(a.length-1,Math.floor(a.length*.95))].toFixed(1)} ms / max ${a.at(-1).toFixed(1)} ms${c.length?' · Close p95 '+c[Math.min(c.length-1,Math.floor(c.length*.95))].toFixed(1)+' ms':''}`; }state='hero';reveal=1;if(gl)gl.draw(t,1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);intro.hidden=true;intro.style.display='none';scene.style.opacity='1';if(!shown){shown=true;opts.onReady?.();}host.dispatchEvent(new CustomEvent('demigod:ready'));}
  function replay(){if(!ready||dead)return;introTimes=[];closeTimes=[];introStats='';shown=false;state='hold';start=performance.now();readyAt=start;zoomStart=0;reveal=0;scene.style.opacity='0';rocks.draw(t,0,offset,false);if(gl)gl.draw(t,1,0,0,0);intro.hidden=false;intro.style.display='';intro.classList.remove('dg-pass');intro.style.background='#000';logoWrap.style.opacity='0';if(logoMesh&&introBlur)setLogoScale(camera(.37).v,.37);setLogoScale(1);loader.style.opacity='1';skip.style.display='';setProgress(100);opts.onIntro?.();if(reduced.matches)finish();}
@@ -537,12 +537,12 @@ function mount(host,opts={}){
  window.addEventListener('pointermove',aim,{passive:true});
  document.documentElement.addEventListener('pointerleave',centerView);
  window.addEventListener('blur',centerView);
- function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}const firstFrame=prev===0;let raw=firstFrame?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
+ function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}let raw=prev===0?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
  if(mot&&active&&state==='hero')t+=dt;
  // The observer spans two hero heights. Frame the full planet at the start of About.
  const scrollY=host.dataset.heroOffset===undefined?Math.max(0,-hostTop)/Math.max(1,host.clientHeight/2):Math.min(scene.dataset.renderer==='webgl'?1:1.95,+host.dataset.heroOffset);
  const target=reduced.matches?0:Math.min(1.95,scrollY);
- offset=firstFrame?target:offset+(target-offset)*(1-Math.exp(-dt*9));
+ offset=target;
  const follow=mot&&desktop.matches&&active&&state==='hero'&&scene.dataset.renderer==='webgl';
  if(!follow||scrollY>=.78){centerView();viewX=viewY=0;}
  const blend=1-Math.exp(-dt*6);
@@ -554,9 +554,9 @@ function mount(host,opts={}){
  const native=scene.dataset.renderer==='webgl'&&!reduced.matches;
  const zoom=native?Number(host.dataset.pull||0):0;
  const far=native?Number(host.dataset.voyage||0):0;
- const response=firstFrame?1:1-Math.exp(-dt*12);
- pull=Math.abs(zoom-pull)<.0001?zoom:pull+(zoom-pull)*response;
- galaxy=Math.abs(far-galaxy)<.0001?far:galaxy+(far-galaxy)*response;
+ // Keep zoom and exposure on the same scroll sample.
+ pull=zoom;
+ galaxy=far;
  if(mot&&active&&pull>0)clock+=dt; else if(!pull)clock=0;
  rockCanvas.style.opacity=String(1-ease(pull*3));
  const shade=1-.46*ease((scrollY-.28)/.56)+.43*ease(pull)-.58*ease(galaxy/.28)+.53*ease((galaxy-.74)/.26);

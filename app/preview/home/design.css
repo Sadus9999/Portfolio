@@ -31,8 +31,10 @@
 .demigod-home .media-frame {
   position: relative;
   background: rgb(3 3 4 / .01);
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
 }
 
 /* The original frame SVG includes an opaque base. Use only its outer pixel. */
@@ -68,7 +70,9 @@
 
 /* Engines without SVG backdrop filters retain the soft glass surface. */
 @supports (backdrop-filter: url("#dg-card-lens")) and (-webkit-app-region: no-drag) {
-  .demigod-home .media-frame { backdrop-filter: url("#dg-card-lens") blur(5px); }
+  @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+    .demigod-home .media-frame { backdrop-filter: url("#dg-card-lens") blur(5px); }
+  }
 }
 
 

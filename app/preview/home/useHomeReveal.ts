@@ -41,7 +41,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           item.style.setProperty("--zoom", String(i ? large / item.offsetHeight - 1 : .55))
         })
       }
-      function render(p: number) {
+      function update(p: number) {
         if (button) {
           const dock = clamp((p - .10) / .14)
           track.style.setProperty("--open", String(1 - dock * dock * (3 - 2 * dock)))
@@ -51,31 +51,6 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const gallery = p < firstEnd ? first * clamp((p - .135) / (firstEnd - .135)) : (p - .26) / .74
           portfolio(cards, button, gallery)
         } else if (cards.length) stack(cards, p, services)
-      }
-      // Filter only the board animation. The document always follows native input.
-      let visual = 0
-      let target = 0
-      let previous = 0
-      let frame = 0
-      function advance(now: number) {
-        const dt = Math.max(0, now - previous)
-        previous = now
-        visual += (target - visual) * (1 - Math.exp(-dt / 48))
-        if (target - visual < .0002) visual = target
-        render(visual)
-        frame = visual === target ? 0 : requestAnimationFrame(advance)
-      }
-      function update(p: number, immediate = false) {
-        target = p
-        if (!button || immediate || p <= visual || p - visual > .35) {
-          cancelAnimationFrame(frame)
-          frame = 0
-          visual = p
-          render(p)
-        } else if (!frame) {
-          previous = performance.now()
-          frame = requestAnimationFrame(advance)
-        }
       }
       const type = typing.sequence(writers)
       // Observe individual rows so long sections don't finish animating below the fold.
@@ -123,6 +98,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       if (motion.matches) return
       const rows = scenes.map(scene => {
         const { top, height } = scene.track.getBoundingClientRect()
+        if (mobile.matches) return { scene, top, height, size: height, travel: 0, before: 0, after: 0 }
         const { panel } = scene
         const first = panel.firstElementChild as HTMLElement
         const last = panel.lastElementChild as HTMLElement
@@ -133,8 +109,8 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       // A stable viewport keeps the timeline still when mobile browser controls collapse.
       const vh = hero.offsetHeight || innerHeight
       const { top: contactTop, height: contactHeight } = contact.getBoundingClientRect()
+      const contactInset = mobile.matches ? 0 : contactHeading.getBoundingClientRect().top - contactTop
       updateCosmos(rows[0].top, rows[0].top + rows[0].height, contactTop, vh - contactHeight, vh)
-      const contactInset = contactHeading.getBoundingClientRect().top - contactTop
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
       if (mobile.matches) {
         // Cards scroll horizontally in their own rails. The page stays in normal flow.
@@ -231,7 +207,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         const p = elapsed !== null ? clamp((elapsed - 300) / (scene.works ? 3000 : 1400))
           : top >= end ? 0 : Math.max(scene.progress, progress)
         if (scene.progress !== p) {
-          scene.update(p, elapsed !== null || scene.progress < 0 || top <= -distance)
+          scene.update(p)
           scene.progress = p
         }
       }
@@ -247,7 +223,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         scene.peak = 0
         scene.heading = -1
         scene.type(motion.matches ? "finish" : "reset")
-        if (motion.matches || mobile.matches) scene.update(1, true)
+        if (motion.matches || mobile.matches) scene.update(1)
         else scene.layoutTitle()
       }
       draw()
@@ -278,7 +254,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       }
       typing.dispose()
       root.removeAttribute("data-home-motion")
-      for (const scene of scenes) scene.update(1, true)
+      for (const scene of scenes) scene.update(1)
     }
   }, [container, enabled])
 }
