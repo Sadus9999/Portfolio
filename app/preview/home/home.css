@@ -54,7 +54,8 @@
     content: "";
     position: fixed;
     inset: 0;
-    background: #050407 url("/home/demigod-wordmark.svg") center / min(56vw, 360px) auto no-repeat;
+    /* Only the animated intro renders the wordmark. */
+    background: #050407;
     animation: home-loader-expire 0s 15s forwards;
   }
 }
