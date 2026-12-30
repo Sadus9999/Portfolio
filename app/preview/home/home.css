@@ -47,9 +47,16 @@
   .home-experience[data-intro-phase="checking"] .home-content {
     visibility: hidden;
     /* Recover even when the Next.js bundle itself fails to hydrate. */
-    animation: home-recover 0s 20s forwards;
+    animation: home-recover 0s 15s forwards;
   }
-  .home-experience[data-intro-phase="checking"] .dg-scene { visibility: visible; }
+  .home-experience[data-intro-phase="checking"] .dg-hero-host { visibility: visible; }
+  .home-experience[data-intro-phase="checking"] .dg-hero-host::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: #050407 url("/home/demigod-wordmark.svg") center / min(56vw, 360px) auto no-repeat;
+    animation: home-loader-expire 0s 15s forwards;
+  }
 }
 @keyframes homepage-ui-enter {
   from { opacity: 0; transform: translate3d(0,24px,0); filter: blur(8px); }
@@ -458,6 +465,16 @@ html[data-study-departure] .demigod-home:not(.study-detail) { opacity: 0; }
 [data-home-motion] .dg-hero-host { position: fixed; inset: 0; }
 .home-hero ~ .home-section { position: relative; }
 .home-about .home-statement { text-shadow: 0 1px 5px #000; }
+@keyframes home-loader-expire { to { visibility: hidden; } }
+/* Keep a rendered frame underneath until the real canvas has painted. */
+.dg-hero-host {
+  background: #050407 url("/home/hero-desktop.jpg") center top / cover no-repeat;
+}
+@media (orientation: portrait) {
+  .dg-hero-host { background-image: url("/home/hero-mobile.jpg"); }
+}
+.dg-hero-host .dg-scene:not([data-ready]):not([data-renderer="software"]),
+.dg-hero-host .dg-scene.dg-no-gl { visibility: hidden; }
 .home-hero .hero-content { position: relative; z-index: 1; pointer-events: none; }
 .home-hero .hero-content a { pointer-events: auto; }
 /* The renderer owns the only cinematic intro. Hide its optional test skip control. */

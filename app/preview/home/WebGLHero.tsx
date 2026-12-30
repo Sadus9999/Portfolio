@@ -50,7 +50,13 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
       stopListening()
       finish(played)
     }
-    const ready = () => release(true)
+    const ready = () => {
+      if (element.querySelector(".dg-scene:not(.dg-no-gl)")) rememberIntro()
+      release(true)
+    }
+    const onScroll = () => {
+      if (window.scrollY > 0) skip()
+    }
     const skip = () => {
       if (!pending) return
       instance?.skip()
@@ -63,16 +69,19 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
       window.clearTimeout(timeout)
       element.removeEventListener("demigod:ready", ready)
       motion.removeEventListener("change", skip)
-      window.removeEventListener("scroll", skip)
+      window.removeEventListener("scroll", onScroll)
       window.removeEventListener("keydown", onKey)
     }
     const onError = () => {
+      if (cancelled) return
       skip()
+      document.querySelector(".dg-intro")?.remove()
       script?.remove()
       console.error("DEMIGOD renderer failed to load")
     }
     const mount = () => {
-      if (cancelled || instance || !window.DemigodHero) return
+      if (cancelled || instance) return
+      if (!window.DemigodHero) return onError()
       if (window.scrollY || location.hash || recovered()) skip()
       try {
         instance = window.DemigodHero.mount(element, {
@@ -82,7 +91,6 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
           introFull: true,
           motion: true,
         })
-        if (pending) rememberIntro()
         void instance.ready.catch(onError)
       } catch {
         onError()
@@ -92,7 +100,7 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
     if (pending) {
       // Listen before the renderer downloads. A late script must never cover a visible page.
       timeout = window.setTimeout(skip, 15000)
-      window.addEventListener("scroll", skip, { once: true })
+      window.addEventListener("scroll", onScroll, { passive: true })
       window.addEventListener("keydown", onKey)
       motion.addEventListener("change", skip)
       element.addEventListener("demigod:ready", ready, { once: true })

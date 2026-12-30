@@ -182,10 +182,19 @@ function createScene(canvas: HTMLCanvasElement, makeVoyage: VoyageFactory, storm
     resize()
     frame = requestAnimationFrame(draw)
   }
+  const lost = () => {
+    loaded = false
+    cancelAnimationFrame(frame)
+    if (slot) {
+      delete slot.dataset.ready
+      slot.dataset.failed = ""
+    }
+  }
+  canvas.addEventListener("webglcontextlost", lost)
   const observer = new ResizeObserver(restart)
   observer.observe(canvas)
   galaxy.loaded.then(() => {
-    if (disposed) return
+    if (disposed || gl.isContextLost()) return
     loaded = true
     restart()
   })
@@ -283,6 +292,7 @@ function createScene(canvas: HTMLCanvasElement, makeVoyage: VoyageFactory, storm
       disposed = true
       cancelAnimationFrame(frame)
       observer.disconnect()
+      canvas.removeEventListener("webglcontextlost", lost)
       window.removeEventListener("scroll",measure)
       document.removeEventListener("visibilitychange",restart)
       motion.removeEventListener("change",restart)
