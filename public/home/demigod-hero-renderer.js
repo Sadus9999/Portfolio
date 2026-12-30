@@ -1098,7 +1098,15 @@ function mount(host,opts={}){
  const shade=1-.46*ease((scrollY-.28)/.56)+.43*ease(pull)-.58*ease(galaxy/.28)+.53*ease((galaxy-.74)/.26);
  const fade=1-ease((scrollY-1.50)/.40);
  scene.style.opacity=String(shade*fade*(state==='hero'?1:state==='zoom'?reveal:0));
- if(state==='loading'||state==='hold'){let a=ease((now-start)/430);logoWrap.style.opacity=String(a);loader.style.opacity=String(a);if(ready&&(reduced.matches||skipPending)){finish();}else if(ready&&now-readyAt>350&&now-start>620){state='zoom';introTimes=[];closeTimes=[];fpsStart=now;fpsFrames=0;zoomStart=now;loader.style.opacity='0';skip.style.display='none';intro.classList.add('dg-pass');}}
+ if(state==='loading'||state==='hold'){
+   let a=ease((now-start)/430);logoWrap.style.opacity=String(a);loader.style.opacity=String(a);
+   // The shared renderer connects before its textures and first frame are ready.
+   const waitingForPlanet=opts.connect&&scene.dataset.renderer==='webgl'&&!scene.hasAttribute('data-ready')&&!scene.classList.contains('dg-no-gl');
+   if(ready&&(reduced.matches||skipPending)){finish();}
+   else if(ready&&!waitingForPlanet&&now-readyAt>350&&now-start>620){
+     state='zoom';introTimes=[];closeTimes=[];fpsStart=now;fpsFrames=0;zoomStart=now;loader.style.opacity='0';skip.style.display='none';intro.classList.add('dg-pass');
+   }
+ }
  if(state==='zoom'){let z=clamp((now-zoomStart)/2350);let q=z*z*(3-2*z);let scale=Math.exp(Math.log(155)*q);let open=ease((z-.16)/.38);reveal=open;intro.style.background='rgba(0,0,0,'+(1-open)+')';setLogoScale(scale,z);logoWrap.style.opacity=String(1-ease((z-.88)/.10));if(z>=1)finish();}
  if((!opts.connect||scene.dataset.renderer==='software')&&pull<.34&&state==='hero'&&reveal>.001&&active&&(mot||Math.abs(offset-drawOffset)>.0005||frameCount<2))rocks.draw(t,reveal,offset,reduced.matches,dx,dy);
  if(gl&&state==='hero'&&reveal>.001&&active&&(mot||frameCount<2||Math.abs(offset-drawOffset)>.0005)){gl.draw(t,reveal,offset,mot?1:0,stormPreview,dx,dy,pull,galaxy,clock);drawOffset=offset;frameCount++;}
