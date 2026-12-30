@@ -473,6 +473,10 @@ html[data-study-departure] .demigod-home:not(.study-detail) { opacity: 0; }
 @media (orientation: portrait) {
   .dg-hero-host { background-image: url("/home/hero-mobile.jpg"); }
 }
+/* The live scene fades while scrolling. Never expose a second horizon below it. */
+.dg-hero-host:has(.dg-scene:is([data-ready], [data-renderer="software"]):not(.dg-no-gl)) {
+  background: transparent;
+}
 .dg-hero-host .dg-scene:not([data-ready]):not([data-renderer="software"]),
 .dg-hero-host .dg-scene.dg-no-gl { visibility: hidden; }
 .home-hero .hero-content { position: relative; z-index: 1; pointer-events: none; }
