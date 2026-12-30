@@ -1,5 +1,6 @@
 "use client"
 
+import { connectHome } from "../../about/flight"
 import { useContext, useEffect, useRef } from "react"
 import { FinishIntro, hasSeenIntro, rememberIntro } from "./HomeExperience"
 
@@ -9,7 +10,11 @@ type HeroInstance = {
   skip: () => void
 }
 type HeroAPI = {
+  makeGalaxy: (gl: WebGLRenderingContext, compile: (type: number, source: string) => WebGLShader, portrait: boolean) => { render(width: number, height: number, time: number): void, dispose(): void }
+  stormShader: string
+  makeVoyage: import("../../about/flight").VoyageFactory
   mount: (element: HTMLElement, options: {
+    connect: typeof connectHome
     motionBlur: boolean
     introFull: boolean
     motion: boolean
@@ -72,6 +77,7 @@ export default function WebGLHero({ introEnabled }: { introEnabled: boolean }) {
       try {
         instance = window.DemigodHero.mount(element, {
           skipIntro: !pending,
+          connect: connectHome,
           motionBlur: true,
           introFull: true,
           motion: true,

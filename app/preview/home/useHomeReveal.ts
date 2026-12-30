@@ -110,7 +110,9 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       const vh = hero.offsetHeight || innerHeight
       const { top: contactTop, height: contactHeight } = contact.getBoundingClientRect()
       const contactInset = mobile.matches ? 0 : contactHeading.getBoundingClientRect().top - contactTop
-      updateCosmos(rows[0].top, rows[0].top + rows[0].height, contactTop, vh - contactHeight, vh)
+      const works = mobile.matches ? undefined : rows.find(row => row.scene.works)
+      updateCosmos(rows[0].top, rows[0].top + rows[0].height, contactTop, vh - contactHeight, vh,
+        works && works.top + works.travel)
       hero.style.setProperty("--departure", String(clamp(scrollY / vh)))
       if (mobile.matches) {
         // Cards scroll horizontally in their own rails. The page stays in normal flow.
@@ -146,9 +148,13 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
         // Neighbours share the same interval between their pinned centres on the way back.
         // Clip the interval at the actual turning point, including a partial reveal.
         const end = prev ? prev.size + prev.travel / 2 : vh
-        const start = height + nextCentre
+        // The orbital interval separates About from Services. Resetting Services
+        // must not change the return path of an already visible About panel.
+        const start = height + (i === 0 ? 0 : nextCentre)
         const replay = anchors.replay
         const elapsed = replay?.track === track ? replay.elapsed : null
+        // Only count sections that actually reached the reading area.
+        if (!replay && top <= vh * .32 && top + height > vh * .32) anchors.visited.add(track)
         if (elapsed !== null || (replay && top >= vh - 1)) scene.peak = 0
         scene.peak = top >= end ? 0 : Math.min(start, Math.max(scene.peak, -top))
         const exit = clamp((scene.peak - distance) / size)
@@ -174,7 +180,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
             offset *= f * (2 - f)
           }
         }
-        offset += (joins[i + 1] ?? 0) * .38 - joins[i] * .62
+        if (i > 0) offset += (joins[i + 1] ?? 0) * .38 - joins[i] * .62
         const fade = next && (next.scene.cards || next.scene.works) && !next.scene.peak
           ? clamp(((i === 0 ? top + height : next.top) / vh - .24) / .58) : 1
         const opacity = fade * fade * (3 - 2 * fade)
@@ -185,10 +191,13 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
           const gap = Math.max(0, row.after + contactInset - vh * .1)
           offset = Math.max(0, Math.min(gap, (size - contactTop) * .85, contactTop * 1.6))
         }
-        if (elapsed !== null) scene.type(elapsed === 0 ? "reset" : "play")
+        if (replay?.track === track && replay.instant) scene.type("finish")
+        else if (elapsed !== null) scene.type(elapsed === 0 ? "reset" : "play")
         else scene.type(top >= end ? "reset" : top <= -distance ? "finish" : top <= vh * .32 ? "play" : "wait")
-        const shift = offset.toFixed(2) + "px"
-        if (panel.style.getPropertyValue("--return-offset") !== shift) panel.style.setProperty("--return-offset", shift)
+        // A single viewport position avoids a compositor scroll followed by
+        // a compensating translation on the next painted frame.
+        const shift = Math.max(-size, Math.min(innerHeight, stickyY + offset)).toFixed(2) + "px"
+        if (panel.style.getPropertyValue("--panel-y") !== shift) panel.style.setProperty("--panel-y", shift)
 
         const arriving = scene.cards > 0 || scene.works
         const entry = arriving ? clamp((.86 - top / vh) / .62) : clamp(1 - top / (.65 * vh))
@@ -215,8 +224,23 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     function schedule() {
       if (!request && !motion.matches) request = requestAnimationFrame(draw)
     }
+    function onScroll() {
+      if (mobile.matches) return schedule()
+      // Sample track positions before the renderer and other frame callbacks run.
+      if (request) cancelAnimationFrame(request)
+      draw()
+    }
+    function measurePanels() {
+      if (motion.matches || mobile.matches) return
+      const heights = scenes.map(({ panel }) => panel.offsetHeight + "px")
+      scenes.forEach(({ track }, i) => {
+        if (track.style.getPropertyValue("--panel-height") !== heights[i])
+          track.style.setProperty("--panel-height", heights[i])
+      })
+    }
     function configure() {
       root?.toggleAttribute("data-home-motion", !motion.matches)
+      measurePanels()
       for (const scene of scenes) {
         scene.prepareEntries(mobile.matches && !motion.matches)
         scene.progress = -1
@@ -230,12 +254,16 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
     }
     const anchors = homeAnchors(root, motion, schedule)
     const observer = new ResizeObserver(() => {
+      measurePanels()
       if (!motion.matches) for (const scene of scenes) scene.layoutTitle()
       schedule()
     })
-    for (const { track } of scenes) observer.observe(track)
+    for (const { track, panel } of scenes) {
+      observer.observe(track)
+      observer.observe(panel)
+    }
     for (const word of root.querySelectorAll(".home-works-title span")) observer.observe(word)
-    window.addEventListener("scroll", schedule, { passive: true })
+    window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", schedule)
     motion.addEventListener("change", configure)
     mobile.addEventListener("change", configure)
@@ -244,7 +272,7 @@ export function useHomeReveal(container: RefObject<HTMLDivElement | null>, enabl
       cancelAnimationFrame(request)
       anchors.dispose()
       observer.disconnect()
-      window.removeEventListener("scroll", schedule)
+      window.removeEventListener("scroll", onScroll)
       window.removeEventListener("resize", schedule)
       motion.removeEventListener("change", configure)
       mobile.removeEventListener("change", configure)

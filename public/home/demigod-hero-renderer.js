@@ -1,12 +1,100 @@
 /* DEMIGOD Hero v0.13 — full WebGL renderer with embedded planet + logo materials. No prototype controls or debug overlay. */
 (function(global){'use strict';
 const VERT=`attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}`;
-const FRAG=`precision highp float;
-uniform vec2 res,viewShift; uniform float time,reveal,scroll,motion; uniform sampler2D tex; uniform float stormTest;
-const float PI=3.14159265;
+const stormShader=`
+uniform sampler2D stormMap;
+uniform sampler2D desertMap,wetlandMap;
+vec3 planetColor(sampler2D surfaceMap,vec3 n,float seconds){
+ vec3 pole=normalize(vec3(-.34,.9,.36));
+ vec3 east=normalize(cross(pole,vec3(0.,0.,1.)));
+ vec3 front=cross(east,pole);
+ float u=fract(.755+atan(dot(n,east),dot(n,front))*.159155+.0019*seconds);
+ float v=.5-asin(clamp(dot(n,pole),-1.,1.))*.31831;
+ // Blend the edges of the photograph over a narrow strip at the back.
+ vec3 c=texture2D(surfaceMap,vec2(.02+.98*u,v)).rgb;
+ if(u>.9796)c=mix(c,texture2D(surfaceMap,vec2(.98*u-.96,v)).rgb,smoothstep(.9796,1.,u));
+ return c;
+}
+vec3 stormSurface(vec3 normal,vec3 light,float facing,float seconds){
+ float diffuse=smoothstep(-.32,.82,dot(normal,light));
+ vec3 color=planetColor(stormMap,normal,seconds)*(.23+1.12*diffuse)+vec3(.009,.005,.021);
+ return color+vec3(.53,.32,1.)*.19*pow(1.-clamp(facing,0.,1.),3.);
+}
+`;
+const materials=`const float PI=3.14159265;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 rot(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
 vec3 rz(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
+float field(vec2 p){
+ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float plasma(vec2 p){
+ mat2 m=mat2(1.7,1.2,-1.2,1.7);
+ return .56*field(p)+.28*field(m*p)+.16*field(m*m*p);
+}
+vec4 closeRing(float radius,vec3 spot,vec3 light){
+ float grit=field(vec2(radius*68.,.1));
+ float density=(.18+.48*grit)*smoothstep(.018,.056,abs(radius-1.95))*(1.-smoothstep(2.24,2.38,radius));
+ float shade=mix(1.,smoothstep(.94,1.04,length(cross(spot,light))),step(0.,-dot(spot,light)));
+ return vec4(vec3(.42,.31,.67)*(.11+.67*shade)*(.39+.95*grit),density);
+}
+// Quadratic twilight joins the dark hemisphere and direct light with matching slopes.
+float softDay(float nd){
+ const float width=.38;
+ float t=clamp(nd+width,0.,2.*width);
+ return t*t/(4.*width)+max(nd-width,0.);
+}
+vec3 violetFill(vec3 albedo,float nd,float rim){
+ float night=1.-smoothstep(-.38,.38,nd);
+ return vec3(.32,.13,1.)*(night*(.026+.21*albedo)+.052*rim);
+}
+// Sample the rotating sphere in object space so the crust has no longitude seam.
+vec3 world(vec3 n,vec3 light,int i,float pixels){
+ vec3 axis=rz(n,i==6?-.35:i==7?.72:i==8?-.91:.15);
+ vec3 spin=rot(axis,time*(.09+.012*float(i)));
+ vec3 q=spin+float(i)*vec3(3.1,7.3,1.9);
+ vec2 a=q.xy+.57*q.z;
+ vec2 b=q.yz-.43*q.x;
+ float detail=smoothstep(4.,38.,pixels);
+ vec2 drift=vec2(plasma(a*2.7),plasma(b*3.1))-.5;
+ vec2 rock=a+drift*.29;
+ float elevation=.50*plasma(rock*3.4)+.32*plasma(b*4.8+drift)+.18*plasma(rock*13.);
+ float grain=field(b*36.+drift*4.);
+ elevation+=(grain-.5)*.09*detail;
+ float ridge=1.-smoothstep(.0,.065,abs(elevation-.52));
+ float cloud=plasma(rock*vec2(4.,9.)+drift*1.6);
+ vec3 base;
+ if(i==6){
+   base=planetColor(stormMap,n,time)*1.45;
+ }else if(i==5){
+   base=planetColor(desertMap,n,time);
+ }else if(i==7){
+   base=planetColor(wetlandMap,n,time);
+ }else if(i==8||i==3){
+   // Broken ice sheets above slate-coloured troughs.
+   float ice=smoothstep(.39,.55,elevation+.11*abs(spin.y));
+   base=mix(vec3(.025,.055,.12),vec3(.55,.78,.9),ice);
+   base*=1.-.57*ridge;
+   base=mix(base,vec3(.87,.9,.98),smoothstep(.45,.71,cloud)*.68);
+ }else{
+   vec3 dust=i==2?vec3(.70,.40,.16):vec3(.50,.32,.39);
+   base=mix(dust*.17,dust,smoothstep(.32,.63,elevation));
+ }
+ float nd=dot(n,light);
+ float rim=pow(1.-max(0.,n.z),3.);
+ vec3 albedo=base*(.64+.65*cloud+detail*.29*(grain-.5));
+ float day=softDay(nd);
+ vec3 nightMap=albedo*albedo*.32;
+ vec3 airTint=mix(vec3(.34,.21,.76),vec3(.47,.67,1.),i==7||i==8||i==3?.78:.12);
+ return albedo*vec3(1.23,1.15,1.49)*day+violetFill(nightMap,nd,rim)
+       +airTint*rim*(.06+.77*day);
+}
+`;
+const FRAG=`precision highp float;
+${stormShader}
+uniform vec2 res,viewShift; uniform float time,reveal,scroll,motion; uniform sampler2D tex; uniform float stormTest;
+${materials}
 vec2 uv(vec3 n){return vec2(atan(n.z,n.x)/(2.*PI)+.5,.5-asin(clamp(n.y,-1.,1.))/PI);}
 // Three local light sources at cloud altitude, defined in planet-local 3D space.
 // A softened inverse-square law and wrapped diffuse incidence approximate scattered lightning.
@@ -29,15 +117,8 @@ vec3 air(vec2 q,float r,vec3 L,float coverage){
 
 // Eye space, positive Z toward the viewer. XYZ centre and physical radius.
 uniform vec4 bodies[9];
-uniform float pull;
-float field(vec2 p){
- vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
-float plasma(vec2 p){
- mat2 m=mat2(1.7,1.2,-1.2,1.7);
- return .56*field(p)+.28*field(m*p)+.16*field(m*m*p);
-}
+uniform float pull,ringFocus,desertFocus,wetlandFocus;
+uniform vec2 framing;
 vec3 sunLight(vec2 v,float rad){
  vec2 q=v/rad;
  float d=length(q),a=atan(q.y,q.x);
@@ -59,40 +140,32 @@ vec3 sunLight(vec2 v,float rad){
  }
  return glow;
 }
-vec3 world(vec3 n,vec3 light,int i){
- vec3 axis=rz(n,i==6?-.35:.15);
- vec3 spin=rot(axis,time*(.09+.012*float(i)));
- vec2 st=uv(spin);
- float cloud=plasma(st*vec2(18.,12.));
- float bands=field(vec2(axis.y*33.+cloud*1.6,.6));
- vec3 base=vec3(.42,.31,.64);
- if(i==3)base=vec3(.84,.65,1.);
- if(i==4)base=vec3(.49,.15,.86);
- if(i==5)base=mix(vec3(.25,.09,.51),vec3(.85,.72,1.),bands);
- if(i==6)base=mix(vec3(.31,.19,.53),vec3(.78,.65,1.),bands);
- if(i==7)base=vec3(.39,.35,.93);
- if(i==8)base=vec3(.21,.11,.73);
- float nd=dot(n,light);
- float rim=pow(1.-max(0.,n.z),3.);
- return base*(.38+cloud)*(.012+1.4*max(0.,nd))
-       +vec3(.39,.29,1.)*rim*(.09+max(0.,nd));
-}
 void main(){
- float ar=res.x/res.y;vec2 p=gl_FragCoord.xy/res.y; vec2 C=vec2(ar*.5,.5)+bodies[0].xy/(-bodies[0].z);
- float R=bodies[0].w/(-bodies[0].z);
+ float ar=res.x/res.y;vec2 p=gl_FragCoord.xy/res.y-framing;
+ // Keep distant orbits visible in both close-ups. Fade nearby bodies by apparent size.
+ float closeView=smoothstep(.04,.55,max(desertFocus,wetlandFocus));
+ float earthDepth=max(.01,-bodies[0].z);
+ // Only fade Earth as a passing neighbour. Its hero silhouette must occlude the stars.
+ float earthVisibility=mix(1.,smoothstep(1.+2.5*closeView,2.+5.*closeView,earthDepth/bodies[0].w),smoothstep(0.,.39,pull));
+ vec2 C=vec2(ar*.5,.5)+bodies[0].xy/earthDepth;
+ float R=bodies[0].w/earthDepth;
  vec3 sun=bodies[1].xyz;
  vec2 S=vec2(ar*.5,.5)+sun.xy/max(.01,-sun.z);
  float solarRadius=bodies[1].w/max(.01,-sun.z);
  float retreat=smoothstep(.0,.39,pull);
- vec2 l=normalize(S-C);vec3 L=normalize(mix(normalize(vec3(l,-.37)),normalize(sun-bodies[0].xyz),retreat));vec2 q=(p-C)/R;float r=length(q);// Analytic silhouette coverage: about 1.6 render pixels, independent of resolution.
- float aa=.80/max(1.,R*res.y);
- #ifdef DG_GRAD
- aa=.65*max(fwidth(r),aa);
- #endif
- float mask=1.-smoothstep(1.-aa,1.+aa,r);
+ vec2 l=normalize(S-C);vec3 L=normalize(mix(normalize(vec3(l,-.37)),normalize(sun-bodies[0].xyz),retreat));vec2 q=(p-C)/R;float r=length(q);
+ // Keep the horizontal limb as smooth as the diagonals, even at adaptive resolution.
+ float pixelRadius=1./max(1.,R*res.y);
+ float closeEarth=1.-retreat;
+ float aa=mix(.80,1.35,closeEarth)*pixelRadius;
+ float mask=(1.-smoothstep(1.-aa,1.+aa,r))*earthVisibility;
  // Evaluate derivatives before the divergent silhouette branch.
- vec3 n=normalize(vec3(q,sqrt(max(0.,1.-r*r))));
- vec3 loc=rot(rz(n,-.17),time*.021+.37+viewShift.x*.55);vec2 tc=uv(loc);
+ // At grazing angles a pixel straddles the horizon. Sample the visible
+ // part of the footprint instead of collapsing UV gradients outside the disk.
+ float inset=closeEarth*max(0.,r+aa-1.)*.5;
+ float sampleR=max(0.,r-inset);
+ vec3 n=normalize(vec3(q,sqrt(max(0.,1.-sampleR*sampleR))));
+ vec3 loc=rot(rz(n,-.17),time*.021+.37);vec2 tc=uv(loc);
  #ifdef DG_GRAD
  vec2 gx=dFdx(tc),gy=dFdy(tc);
  gx.x-=floor(gx.x+.5);gy.x-=floor(gy.x+.5);
@@ -113,6 +186,9 @@ void main(){
  vec3 c=texture2D(tex,tc).rgb;
  #endif
  vec3 albedo=pow(c,vec3(2.2));float nd=dot(n,L);float day=max(nd,0.);float tw=smoothstep(-.10,.09,nd);float water=1.-smoothstep(.075,.25,max(c.r,c.g));vec3 H=normalize(L+vec3(0.,0.,1.));float spec=pow(max(0.,dot(n,H)),85.)*water*day*.025;
+ float orbitLight=smoothstep(.42,.88,pull);
+ day=mix(day,softDay(nd),orbitLight);
+ tw=mix(tw,smoothstep(-.38,.38,nd),orbitLight);
  surface=albedo*(.0015+day*1.75+tw*.009)*pulse+vec3(.8,.87,1.)*spec;
  // Local lightning is an exposure change on the existing terrain/cloud texture, not an overlay dot.
  vec3 phase=fract(time*vec3(.319,.239,.193)+vec3(.26,.64,.12));
@@ -124,8 +200,17 @@ void main(){
   // Light illuminates the actual surface reflectance; faint atmospheric scatter has no texture mask.
   vec3 tint=vec3(.50,.36,1.); // artistic light chromaticity based on #5b469b
   surface+=st*(albedo*tint*2.7+tint*.008);
+  // Violet ambient light follows Earth, independent of solar glow occlusion.
+  // Fade it in only as the camera leaves the close-up.
+  float limb=1.-n.z;
+  surface+=orbitLight*violetFill(albedo,nd,limb*limb*limb);
  }
- bg=mix(bg,surface,mask)+air(q,r,L,mask)*pulse;
+ // Blend the two optical paths, not their ray origins, at the silhouette.
+ vec3 atmosphere;
+ if(closeEarth>0. && abs(r-1.)<aa){
+  atmosphere=mix(air(q,r,L,0.),air(q,r,L,1.),mask);
+ }else atmosphere=air(q,r,L,mask);
+ bg=mix(bg,surface,mask)+atmosphere*pulse*earthVisibility;
  // Camera bloom is added after occultation, not a floating light painted on the planet.
  float coreVisibility=1.-smoothstep(.0,.018,R-length(S-C)-solarRadius);
  float bloom=coreVisibility*(2.5*gauss(d,.010)+.75*gauss(d,.026)+.19*gauss(d,.078)+.035*gauss(d,.19));
@@ -134,52 +219,142 @@ void main(){
 
 
  float coverage=mask;
+ vec4 nearRing=vec4(0.);
  {
-  vec3 rayDir=normalize(vec3(p-vec2(ar*.5,.5),-1.));
-  float depth=mask>.5?(-bodies[0].z-n.z)/(-rayDir.z):1.e6;
+  vec2 screen=p-vec2(ar*.5,.5);
+  // Compare all intersections in camera Z, independent of each local ray.
+  float depth=mask>.5?-bodies[0].z-n.z:1.e6;
+  float planetMask=mask;
+  float centerZ=bodies[0].z;
+  vec3 halo=vec3(0.),spill=vec3(0.);
 
   vec2 delta=p-S;
   float radius=solarRadius;
-  float strength=(.004+.996*smoothstep(0.,.42,pull))*smoothstep(.2,1.3,radius*res.y);
-  if(-sun.z>1. && strength>0.){
+  // The hero eclipse has its own bloom. Introduce the orbital sun on pullback.
+  float strength=smoothstep(.04,.42,pull)*smoothstep(.2,1.3,radius*res.y);
+  float sunVisibility=smoothstep(1.+3.*closeView*bodies[1].w,mix(1.01,(1.8+5.*closeView)*bodies[1].w,retreat),-sun.z);
+  if(closeView>0.){
+   vec2 outside=max(abs(S+framing-vec2(ar,1.)*.5)-vec2(ar,1.)*.5,vec2(0.));
+   sunVisibility*=1.-closeView*smoothstep(radius,radius+.16,length(outside));
+  }
+  strength*=sunVisibility;
+  if(strength>0.){
    vec3 fire=sunLight(delta,max(radius,1./res.y))*strength;
    float disc=1.-smoothstep(.97,1.02,length(delta)/radius);
-   if(-sun.z/(-rayDir.z)<depth){
-    bg+=fire;
+   // Only the photosphere has a hard depth test. Apply the diffuse halo
+   // to the nearest visible planet after resolving all orbital overlaps.
+   halo=fire*(1.-disc);
+   // Scattered light has no hard solar-disc boundary on an intervening planet.
+   spill=fire;
+   if(disc>0. && -sun.z<depth){
+    bg+=fire*disc;
+    planetMask*=1.-disc*sunVisibility;
     coverage=max(coverage,disc*strength);
-    if(disc>.5)depth=-sun.z/(-rayDir.z);
-   }else bg+=fire*(1.-mask);
+    if(disc*sunVisibility>.5)depth=-sun.z;
+   }else bg+=fire*disc*(1.-mask);
   }
-  float visibility=smoothstep(.04,.31,pull);
-  if(visibility>0.)for(int i=2;i<9;i++){
+  float systemVisibility=smoothstep(.04,.31,pull);
+  vec3 limbGlow=vec3(0.);
+  float glowDepth=1.e6;
+  float ringDepth=1.e6,ringAlpha=0.,ringShade=1.;
+  if(systemVisibility>0.)for(int i=2;i<9;i++){
+   float visibility=systemVisibility;
    vec3 center=bodies[i].xyz;
    float size=bodies[i].w;
-   float along=dot(rayDir,center);
-   if(along<size || along>size*res.y*2.)continue;
-   vec3 closest=rayDir*along-center;
-   float d2=dot(closest,closest)/(size*size);
-   if(d2>(i==6?5.8:1.))continue;
+   float distanceZ=-center.z;
+   if(distanceZ<=size || distanceZ>size*res.y*2.)continue;
+   bool heroPlanet=(i==5 && desertFocus>0.) || (i==7 && wetlandFocus>0.);
+   if(!heroPlanet && closeView>0.){
+    float clearance=distanceZ/(size*(i==6?1.45:1.));
+    visibility*=mix(1.,smoothstep(3.5,7.,clearance),closeView);
+    if(visibility<=0.)continue;
+   }
+   // Project the centre once, then trace around its own optical axis.
+   // This keeps the silhouette circular even far from the viewport centre.
+   vec2 local=screen-center.xy/distanceZ;
+   float local2=dot(local,local);
+   float d2=local2*distanceZ*distanceZ/((1.+local2)*size*size);
+   // The projected silhouette is a circle. Integrate its edge over ~1.5 pixels
+   // without derivatives in this divergent loop or supersampling the whole sky.
+   float radius2=size*size/(distanceZ*distanceZ-size*size);
+   float edge=1.5*sqrt(radius2)/res.y;
+   float focus=i==5?desertFocus:(i==6?ringFocus:(i==7?wetlandFocus:0.));
+   if(local2>radius2+edge && (i!=6 || d2>5.8) && (focus<=0. || local2>1.44*radius2))continue;
+   vec3 rayDir=vec3(local,-1.)*inversesqrt(1.+local2);
+   vec3 localCenter=vec3(0.,0.,center.z);
+   float along=-rayDir.z*distanceZ;
    vec3 light=normalize(sun-center);
-   if(d2<=1.){
-    float hit=along-size*sqrt(1.-d2);
-    if(hit<depth){
-     vec3 normal=normalize(hit*rayDir-center);
-     bg=mix(bg,world(normal,light,i),visibility);
-     depth=hit;coverage=mix(coverage,1.,visibility);
+   // Light the tangent shell from the same world-space sun as the terrain.
+   if(focus>0. && local2>.72*radius2 && local2<1.44*radius2){
+    float altitude=sqrt(local2/radius2)-1.;
+    vec3 tangent=normalize(vec3(local,local2));
+    float day=smoothstep(-.30,.82,dot(tangent,light));
+    float alignment=max(0.,dot(normalize(local),light.xy));
+    float scatter=pow(alignment,12.)+.56*max(0.,-light.z)*pow(alignment,4.);
+    float path=abs(altitude)*(altitude<0.?1.6:1.);
+    float density=.16*exp(-path*88.)+.018*exp(-path*27.);
+    float fade=1.-smoothstep(.11,.19,path);
+    limbGlow=focus*visibility*fade*(vec3(.20,.045,.93)*density*(.09+.91*day)
+             +vec3(.80,.59,1.)*scatter*(.54*exp(-path*110.)+.08*exp(-path*30.)));
+    glowDepth=distanceZ;
+   }
+   if(local2<radius2+edge){
+    float cover=visibility*(1.-smoothstep(radius2-edge,radius2+edge,local2));
+    float hit=along-size*sqrt(max(0.,1.-d2));
+    float hitZ=-hit*rayDir.z;
+    if(hitZ<depth){
+     vec3 normal=normalize(hit*rayDir-localCenter);
+     vec3 surfaceColor=world(normal,light,i,size*res.y/along);
+     if(heroPlanet){
+      float diffuse=smoothstep(-.43,.95,dot(normal,light));
+      float rim=pow(1.-clamp(dot(normal,-rayDir),0.,1.),4.);
+      vec3 terrain=i==7?planetColor(wetlandMap,normal,time):planetColor(desertMap,normal,time);
+      vec3 closeColor=terrain*terrain*(vec3(.068,.048,.12)+1.55*diffuse)+vec3(.43,.2,.79)*rim*(.15+diffuse);
+      surfaceColor=mix(surfaceColor,closeColor,max(desertFocus,wetlandFocus));
+     }
+     if(i==6 && ringFocus>0.){
+      vec3 closeColor=stormSurface(normal,light,dot(normal,-rayDir),time);
+      closeColor*=1.+.32*(1.-smoothstep(-.55,.25,dot(normal,light)));
+      // Convert the close-up back to linear HDR before the shared tone pass.
+      vec3 linear=-log(max(vec3(.0001),1.-pow(closeColor,vec3(2.2))))/1.12;
+      surfaceColor=mix(surfaceColor,linear,ringFocus);
+     }
+     bg=mix(bg,surfaceColor,cover);
+     planetMask=mix(planetMask,1.,cover);
+     centerZ=center.z;
+     depth=hitZ;coverage=mix(coverage,1.,cover);
     }
    }
    if(i==6){
     vec3 pole=normalize(vec3(-.34,.9,.36));
-    float plane=dot(center,pole)/dot(rayDir,pole);
-    vec3 spot=(rayDir*plane-center)/size;
+    float incidence=dot(rayDir,pole);
+    if(abs(incidence)<.00001)continue;
+    float plane=dot(localCenter,pole)/incidence;
+    float planeZ=-plane*rayDir.z;
+    vec3 spot=(rayDir*plane-localCenter)/size;
     float ring=length(spot);
-    if(plane>0. && plane<depth && ring>1.24 && ring<2.38){
-     float shade=dot(spot,light)<0. && length(cross(spot,light))<1.?.12:1.;
-     float density=visibility*(.28+.57*field(vec2(ring*68.,.1)))*smoothstep(.0,.06,abs(ring-1.95));
-     bg=mix(bg,vec3(.64,.43,1.)*shade,density);
-     coverage=mix(coverage,1.,density);
+    float ringAA=clamp(planeZ/(res.y*size*abs(incidence)),.001,.12);
+    if(plane>0. && planeZ<depth && ring>1.24-ringAA && ring<2.38+ringAA){
+     float band=smoothstep(1.24-ringAA,1.24+ringAA,ring)*(1.-smoothstep(2.38-ringAA,2.38+ringAA,ring));
+     ringDepth=planeZ;
+     if(ringFocus>0.)nearRing=closeRing(ring,spot,light);
+     ringShade=dot(spot,light)<0. && length(cross(spot,light))<1.?.12:1.;
+     nearRing.a*=band;
+     ringAlpha=visibility*band*(.28+.57*field(vec2(ring*68.,.1)))*smoothstep(.0,.06,abs(ring-1.95));
     }
    }
+  }
+  float scatter=smoothstep(-3.,3.,sun.z-centerZ);
+  vec3 reflected=spill/(1.+12.*spill)*(.16+.48*scatter)*retreat;
+  bg+=mix(halo,reflected,planetMask);
+  if(glowDepth<=depth || -centerZ==glowDepth)bg+=limbGlow;
+  // Composite translucent rings only after finding the closest opaque hit.
+  if(ringDepth<depth){
+   vec3 distant=tone(mix(bg,vec3(.64,.43,1.)*ringShade,ringAlpha));
+   vec3 nearColor=mix(tone(bg),nearRing.rgb,nearRing.a);
+   coverage=mix(coverage,1.,mix(ringAlpha,nearRing.a,ringFocus));
+   gl_FragColor=vec4(mix(distant,nearColor,ringFocus)*reveal,coverage);
+   return;
   }
  }
  gl_FragColor=vec4(tone(bg)*reveal,coverage);
@@ -204,11 +379,17 @@ const assets={"logo":"data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAxMCIgaGVpZ2h0
 
 // Spiral arms, diffuse stellar disc, dust knots and a local neighbourhood.
 // Positions stay in world space. Only the camera and orbital phases change.
+ // Orbit radius, body radius, starting angle and angular velocity.
+ const orbits=[[11,1,-.95,.091],[0,2.45,0,0],[4.4,.42,2.7,.24],[7.2,.79,1.27,.133],
+  // Saturn's outer radius is 2.38 * 2.1. Leave a full unit clear on both sides.
+  // Equal relative speeds stagger Jupiter and Uranus at Saturn conjunctions.
+  [14,.65,3.55,.069],[18,2.48,.46,.046],[26.5,2.1,2.8,.034],[34,1.43,-3.1,.022],[39,1.36,-.45,.017]];
 function makeVoyage(gl,compile,main,portrait){
  const vertex=compile(gl.VERTEX_SHADER,`precision highp float;
  attribute vec4 star;
  uniform vec4 eye,frame;
  uniform vec3 orientation;
+ uniform vec2 diskCenter;
  varying mediump vec4 tint;
  void main(){
   float g=frame.z;
@@ -218,9 +399,8 @@ function makeVoyage(gl,compile,main,portrait){
   bool dust=seed>1.;
   seed=fract(seed);
   if(!local){
-   p.x-=1120.;
    float a=orientation.x;
-   p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+   p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy+diskCenter;
    float b=orientation.y;
    p.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*p.yz;
    float roll=orientation.z;
@@ -255,7 +435,8 @@ function makeVoyage(gl,compile,main,portrait){
  const buffer=gl.createBuffer();
  const attr=gl.getAttribLocation(program,'star');
  const eye=gl.getUniformLocation(program,'eye'),frame=gl.getUniformLocation(program,'frame'),orientation=gl.getUniformLocation(program,'orientation');
- const bodies=gl.getUniformLocation(main,'bodies[0]'),pullUniform=gl.getUniformLocation(main,'pull');
+
+ const diskCenter=gl.getUniformLocation(program,'diskCenter');
  const data=new Float32Array(36);
  let count=0;
  function populate(){
@@ -288,16 +469,50 @@ function makeVoyage(gl,compile,main,portrait){
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,cloud,gl.STATIC_DRAW);
  }
- // Orbit radius, body radius, starting angle and angular velocity.
- const orbits=[[11,1,-.95,.091],[0,2.45,0,0],[4.4,.42,2.7,.24],[7.2,.79,1.27,.133],
-  [14,.65,3.55,.069],[19,2.48,.46,.046],[24,2.1,2.8,.034],[29,1.43,-1.92,.025],[34,1.36,-.45,.019]];
- function render(w,h,p,g,t,triangle,position,scroll=1,dx=0,dy=0){
+ function drawStars(x,y,z,ar,h,g,p,centerX,diskY,angle,inc,roll){
+  if(!count)populate();
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0);
+  gl.uniform4f(eye,x,y,z,portrait?1.65:1);
+  gl.uniform4f(frame,ar,h,g,1.35-.35*ease(p*3));
+  gl.uniform2f(diskCenter,centerX,diskY);
+  gl.uniform3f(orientation,angle,inc,roll);
+  gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  gl.drawArrays(gl.POINTS,0,g>.01?count:2200);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.disableVertexAttribArray(attr);
+ }
+ function dispose(){
+  gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);
+ }
+ // The article footer stays at the final galaxy camera. Skip planet programs and textures.
+ if(!main)return {dispose,render(w,h,t){
+  const ar=w/h, mob=1-ease((ar-.75)/.4);
+  const yaw=.43,inc=.79,roll=.42+.31*mob;
+  const cx=-1120*Math.cos(yaw),dy=-1120*Math.sin(yaw),cy=dy*Math.cos(inc);
+  const z=Math.max(3930,5100/ar);
+  const x=cx*Math.cos(roll)-cy*Math.sin(roll)-(.16-.09*mob)*ar*z;
+  const y=cx*Math.sin(roll)+cy*Math.cos(roll)+(.10+.06*mob)*z;
+  drawStars(x,y,z,ar,h,1,1,cx,dy,yaw-t*(2*Math.PI/600),inc,roll);
+ }};
+ const bodies=gl.getUniformLocation(main,'bodies[0]'),pullUniform=gl.getUniformLocation(main,'pull');
+ const wetlandFocus=gl.getUniformLocation(main,'wetlandFocus');
+ const desertFocus=gl.getUniformLocation(main,'desertFocus');
+ const ringFocus=gl.getUniformLocation(main,'ringFocus');
+ const framing=gl.getUniformLocation(main,'framing');
+ function render(w,h,p,g,t,triangle,position,scroll=1,dx=0,dy=0,focus=0,shift=0,descent=0,target=6,destination=0,arrival=0,arrivalShift=0){
+  const closeBlend=ease((Math.max(focus,arrival)-.36)/.64);
+  const nearest=arrival>focus?destination:target;
+  gl.uniform1f(ringFocus,nearest===6?closeBlend:0);
+  gl.uniform1f(wetlandFocus,nearest===7?closeBlend:0);
+  gl.uniform1f(desertFocus,nearest===5?closeBlend:0);
   const ar=w/h, mob=1-ease((ar-.75)/.4);
   const tilt=.32+.46*mob;
   const track=1-ease((p-.27)/.73);
   for(let i=0;i<orbits.length;i++){
    const [r,size,phase,speed]=orbits[i];
-   const angle=phase+t*speed+.6*p-.091*Math.min(t,5)*track;
+   const angle=phase+.6+t*speed;
    const x=r*Math.cos(angle),y=r*Math.sin(angle)*.54;
    data[i*4]=x*Math.cos(tilt)-y*Math.sin(tilt);
    data[i*4+1]=x*Math.sin(tilt)+y*Math.cos(tilt);
@@ -308,7 +523,7 @@ function makeVoyage(gl,compile,main,portrait){
   const far=Math.max(3930,5100/ar);
 
   const cx=ar*((Math.min(.67,.96-.405/ar)-.5)*(1-mob));
-  // Match the opening eclipse by rotating the whole orbital plane around the Sun.
+  // Transform world positions to the camera basis for the opening eclipse.
   // Intersect the ray through the exposed limb with Earth's orbital sphere.
   const approach=ease(scroll/.78);
   const close=1/((.73-.15*mob)*(1-approach)+approach/near);
@@ -338,48 +553,366 @@ function makeVoyage(gl,compile,main,portrait){
     }
    }
   }
-  const yaw=.43*g+.08*Math.sin(.024*t),inc=1.36-.57*g,roll=.42+.31*mob;
-  const centerX=-1120*Math.cos(yaw),centerY=-1120*Math.sin(yaw)*Math.cos(inc);
+  // Rotate the disk in its own plane once every ten minutes, independently of the camera.
+  const yaw=.43*g,inc=1.36-.57*g,roll=.42+.31*mob;
+  const spin=-t*(2*Math.PI/600);
+  const centerX=-1120*Math.cos(yaw),diskY=-1120*Math.sin(yaw),centerY=diskY*Math.cos(inc);
   const pan=ease((g-.46)/.54);
-  const x=data[0]*track-hx*close*(1-p)-mob*.16*ar*distance*ease(p/.3)*(1-ease((p-.38)/.44))+pan*(centerX*Math.cos(roll)-centerY*Math.sin(roll)-(.16-.09*mob)*ar*distance);
-  const y=data[1]*track-hy*close*(1-p)+pan*(centerX*Math.sin(roll)+centerY*Math.cos(roll)+(.10+.06*mob)*distance);
-  const z=distance+data[2]*track;
+  let x=data[0]*track-hx*close*(1-p)-mob*.16*ar*distance*ease(p/.3)*(1-ease((p-.38)/.44))+pan*(centerX*Math.cos(roll)-centerY*Math.sin(roll)-(.16-.09*mob)*ar*distance);
+  let y=data[1]*track-hy*close*(1-p)+pan*(centerX*Math.sin(roll)+centerY*Math.cos(roll)+(.10+.06*mob)*distance);
+  let z=distance+data[2]*track;
+  const mobile=1-ease((ar-.65)/.63);
+  const high=1200+1150*mobile;
+  const altitude=high*Math.pow(1.48/high,descent);
+  // Evaluate both endpoints from this frame's orbital positions. The
+  // remaining weight belongs to the wide camera, including its depth.
+  const a=target*4,b=destination*4,wideWeight=1-focus-arrival;
+  const depthFactor=1+altitude/480;
+  // Nearby worlds share a local control point. Only redirect the cross
+  // term of the Bézier, preserving any pullback already caused by scroll.
+  if((target===6&&destination===7)||(target===7&&destination===6)){
+   const dx=data[b]-data[a],dy=data[b+1]-data[a+1],dz=data[b+2]-data[a+2];
+   const separation=Math.hypot(dx,dy,dz);
+   const nearby=1-ease((separation-12)/26);
+   const transfer=Math.min(1,2*Math.sqrt(focus*arrival)/Math.max(wideWeight,1e-6));
+   const blend=nearby*transfer;
+   // Fit the projected pair, allowing for the rings and portrait screens.
+   const span=Math.hypot(dx/ar,dy);
+   const clearance=8+1.85*span+Math.abs(dz);
+   const localDepth=(data[a+2]+data[b+2]+(data[a+3]+data[b+3])*depthFactor)*.5+clearance;
+   x+=((data[a]+data[b])*.5-x)*blend;
+   y+=((data[a+1]+data[b+1])*.5-y)*blend;
+   z+=(localDepth-z)*blend;
+  }
+  x=x*wideWeight+data[a]*focus+data[b]*arrival;
+  y=y*wideWeight+data[a+1]*focus+data[b+1]*arrival;
+  z=z*wideWeight+(data[a+2]+data[a+3]*depthFactor)*focus
+    +(data[b+2]+data[b+3]*depthFactor)*arrival;
+  const lift=1-ease((descent-.01)/.67);
+  const totalShift=(shift+arrivalShift)*lift;
+  const marshShift=((target===7?shift:0)+(destination===7?arrivalShift:0))*lift;
+  gl.uniform2f(framing,ar*(totalShift*(.315-.11*mobile)+marshShift*.046*(1-mobile)),totalShift*(.075+.065*mobile));
   for(let i=0;i<data.length;i+=4){data[i]-=x;data[i+1]-=y;data[i+2]-=z;}
   gl.uniform4fv(bodies,data);gl.uniform1f(pullUniform,p);
-  if(!p)return;
-  if(!count)populate();
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0);
-  gl.uniform4f(eye,x,y,z,portrait?1.65:1);
-  gl.uniform4f(frame,ar,h,g,ease(p*3));
-  gl.uniform3f(orientation,yaw,inc,roll);
-  gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
-  gl.drawArrays(gl.POINTS,0,g>.01?count:2200);
-  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  gl.disableVertexAttribArray(attr);gl.useProgram(main);
+  drawStars(x,y,z,ar,h,g,p,centerX,diskY,yaw+spin,inc,roll);
+  gl.useProgram(main);
   gl.bindBuffer(gl.ARRAY_BUFFER,triangle);gl.enableVertexAttribArray(position);gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
  }
- return {render,dispose(){
-  gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);
+ return {render,dispose};
+}
+// Refract the rendered sky once per visible card, before CSS applies the frost.
+// The original card map mixed each gradient with 50% neutral grey.
+function makeCardLens(gl,compile,canvas,main,position,earth){
+
+ const desktop=matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
+ const program=gl.createProgram();
+ const vertex=compile(gl.VERTEX_SHADER,VERT);
+ const fragment=compile(gl.FRAGMENT_SHADER,`precision highp float;
+ uniform sampler2D sky;
+ uniform vec2 screenSize, pixel;
+ uniform vec4 card;
+ uniform float opacity;
+ vec2 bend(vec2 t){
+   vec2 d=min(t,1.-t);
+   vec2 v=mix(vec2(127.),vec2(72.),clamp(d/.04,0.,1.));
+   v=mix(v,vec2(26.),clamp((d-.04)/.08,0.,1.));
+   v=mix(v,vec2(5.),clamp((d-.12)/.20,0.,1.));
+   v*=1.-clamp((d-.32)/.18,0.,1.);
+   return sign(.5-t)*v/510.;
+ }
+ void main(){
+   vec2 uv=gl_FragCoord.xy/screenSize;
+   vec2 t=(gl_FragCoord.xy-card.xy)/card.zw;
+   vec2 shift=bend(t)*pixel;
+   vec3 color=vec3(texture2D(sky,uv+136.*shift).r,
+                   texture2D(sky,uv+170.*shift).g,
+                   texture2D(sky,uv+204.*shift).b);
+   vec2 edge=min(t,1.-t)*card.zw/(pixel*screenSize);
+   float coverage=1.-smoothstep(7.,8.,length(max(vec2(8.)-edge,0.)));
+   gl_FragColor=vec4(mix(texture2D(sky,uv).rgb,color,coverage*opacity),1.);
+ }`);
+ gl.attachShader(program,vertex);gl.attachShader(program,fragment);
+ gl.bindAttribLocation(program,position,'a');gl.linkProgram(program);
+ gl.deleteShader(vertex);gl.deleteShader(fragment);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+   gl.deleteProgram(program);return null;
+ }
+ const rect=gl.getUniformLocation(program,'card');
+ const opacity=gl.getUniformLocation(program,'opacity');
+ const screen=gl.getUniformLocation(program,'screenSize');
+ const pixel=gl.getUniformLocation(program,'pixel');
+ const sky=gl.createTexture();
+ let width=0,height=0;
+ function draw(){
+   const root=canvas.closest('.demigod-home');
+   if(!desktop.matches||!root)return;
+   const w=canvas.width,h=canvas.height;
+   const sx=w/canvas.clientWidth,sy=h/canvas.clientHeight;
+   let copied=false;
+   for(const node of root.querySelectorAll('.media-frame')){
+     const box=node.getBoundingClientRect();
+     if(box.bottom<=0||box.top>=innerHeight||box.right<=0||box.left>=innerWidth||!box.width||!box.height||node.inert)continue;
+     const section=node.closest('section');
+     const alpha=Number(getComputedStyle(node).opacity)*(section?Number(getComputedStyle(section).opacity):1);
+     if(alpha<=0)continue;
+     if(!copied){
+       gl.bindTexture(gl.TEXTURE_2D,sky);
+       if(width!==w||height!==h){
+         width=w;height=h;
+         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);
+       }
+       gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);
+       gl.useProgram(program);
+       gl.uniform2f(screen,w,h);gl.uniform2f(pixel,sx/w,sy/h);
+       gl.enable(gl.SCISSOR_TEST);copied=true;
+     }
+     const x=box.left*sx,y=h-box.bottom*sy,bw=box.width*sx,bh=box.height*sy;
+     gl.scissor(Math.round(x),Math.round(y),Math.round(bw),Math.round(bh));
+     gl.uniform4f(rect,x,y,bw,bh);
+     gl.uniform1f(opacity,alpha);
+     gl.drawArrays(gl.TRIANGLES,0,3);
+   }
+   if(copied){
+     gl.disable(gl.SCISSOR_TEST);gl.useProgram(main);gl.bindTexture(gl.TEXTURE_2D,earth);
+   }
+ }
+ return {draw,dispose(){gl.deleteTexture(sky);gl.deleteProgram(program);}};
+}
+function uploadEarth(gl,img,seamGrad){
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,seamGrad?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ if(seamGrad)gl.generateMipmap(gl.TEXTURE_2D);
+}
+function planetProgram(gl,compile){
+ const derivatives=gl.getExtension('OES_standard_derivatives'),textureLod=gl.getExtension('EXT_shader_texture_lod');
+ const seamGrad=!!(derivatives&&textureLod);
+ const frag=seamGrad?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define DG_GRAD 1\n'+FRAG:FRAG;
+ const vs=compile(gl.VERTEX_SHADER,VERT),fs=compile(gl.FRAGMENT_SHADER,frag),prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+ function loadMap(name,unit,url){
+  const texture=gl.createTexture();
+  gl.uniform1i(gl.getUniformLocation(prog,name),unit);
+  gl.activeTexture(gl.TEXTURE0+unit);
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([93,65,136]));
+  gl.activeTexture(gl.TEXTURE0);
+  const loaded=imgLoad(url).then(img=>{
+   if(!gl.isTexture(texture))return;
+   gl.activeTexture(gl.TEXTURE0+unit);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+   gl.activeTexture(gl.TEXTURE0);
+  }).catch(console.warn);
+  return {texture,loaded};
+ }
+ const rings=loadMap('stormMap',2,'/about/storm.jpg');
+ const dunes=loadMap('desertMap',3,'/home/desert.jpg');
+ const marsh=loadMap('wetlandMap',4,'/home/wetlands.jpg');
+ const storm=rings.texture,desert=dunes.texture,wetlands=marsh.texture;
+ const loaded=Promise.all([rings.loaded,dunes.loaded,marsh.loaded]);
+ return {prog,vs,fs,seamGrad,storm,desert,wetlands,loaded};
+}
+// About hands the camera to the Home renderer just above the rings.
+// Trace only the few pixels covered by each tumbling, cratered rock.
+function makeDebris(gl,compile){
+ const program=gl.createProgram();
+ const vs=compile(gl.VERTEX_SHADER,VERT);
+ const fs=compile(gl.FRAGMENT_SHADER,`precision highp float;
+ uniform vec4 body;
+ uniform vec3 light;
+ uniform vec2 phase;
+ uniform float opacity;
+ mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+ vec3 spin(vec3 p){
+  p.xy=turn(phase.x)*p.xy;
+  p.yz=turn(phase.y)*p.yz;
+  return p;
+ }
+ float hash3(vec3 p){
+  p=fract(p*vec3(.1031,.1030,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+ }
+ float rockNoise(vec3 p){
+  vec3 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  vec2 k=vec2(0.,1.);
+  return mix(mix(mix(hash3(i),hash3(i+k.yxx),f.x),mix(hash3(i+k.xyx),hash3(i+k.yyx),f.x),f.y),
+             mix(mix(hash3(i+k.xxy),hash3(i+k.yxy),f.x),mix(hash3(i+k.xyy),hash3(i+k.yyy),f.x),f.y),f.z);
+ }
+ float crater(vec3 p,vec3 axis,float r){
+  float d=length(p-normalize(axis))/r;
+  return r*(.4*(1.-smoothstep(.15,.95,d))-.085*(1.-smoothstep(0.,.20,abs(d-.94))));
+ }
+ float field(vec3 p){
+  vec3 q=p*vec3(.91,1.22,1.07);
+  vec3 u=q/max(.001,length(q));
+  vec3 s=p+body.w;
+  return length(q)-.91+.28*(rockNoise(s*2.3)-.5)+.095*(rockNoise(s*6.)-.5)
+    +crater(u,vec3(.4,.6,.7),.36)+crater(u,vec3(-.6,.1,.8),.24)
+    +crater(u,vec3(.2,-.8,-.4),.43)+crater(u,vec3(-.9,.4,-.2),.2);
+ }
+ float relief(vec3 p){
+  return field(p)+.036*rockNoise(14.*p)+.015*rockNoise(32.*p);
+ }
+ void main(){
+  vec2 uv=(gl_FragCoord.xy-body.xy)/body.z;
+  if(dot(uv,uv)>1.65)discard;
+  vec3 p=spin(vec3(uv,1.32)),ray=spin(vec3(0.,0.,-1.));
+  float d=1.,travel=0.,closest=1.;
+  vec3 nearest=p;
+  for(int j=0;j<28;j++){
+   d=field(p);
+   if(d<closest){closest=d;nearest=p;}
+   if(d<.006 || travel>2.65 || (d>closest && closest<.04))break;
+   float stepSize=d*.58;
+   p+=ray*stepSize;
+   travel+=stepSize;
+  }
+  float edge=1.-smoothstep(.004,.004+.48/body.z,closest);
+  if(edge<=0.)discard;
+  p=nearest;
+  vec2 e=vec2(max(.012,.43/body.z),0.);
+  vec3 n=normalize(vec3(relief(p+e.xyy)-relief(p-e.xyy),
+                        relief(p+e.yxy)-relief(p-e.yxy),
+                        relief(p+e.yyx)-relief(p-e.yyx)));
+  vec3 l=spin(light);
+  float diffuse=max(0.,dot(n,l));
+  float shadow=clamp(field(p+l*.17)*9.,0.,1.);
+  float grain=.53+.56*rockNoise(p*10.)+.27*rockNoise(p*39.);
+  float rim=pow(1.-clamp(dot(n,-ray),0.,1.),3.);
+  float bounce=max(0.,dot(n,spin(normalize(vec3(.65,-.45,.62)))));
+  vec3 color=vec3(.082,.069,.104)+vec3(.21,.17,.30)*bounce+vec3(.68,.60,.74)*diffuse*shadow
+             +vec3(.26,.17,.42)*rim*(.25+diffuse);
+  gl_FragColor=vec4(color*grain,edge*opacity);
+ }`);
+ gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+ gl.deleteShader(vs);gl.deleteShader(fs);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ const pos=gl.getAttribLocation(program,'a');
+ const body=gl.getUniformLocation(program,'body'),light=gl.getUniformLocation(program,'light'),phase=gl.getUniformLocation(program,'phase');
+ const opacity=gl.getUniformLocation(program,'opacity');
+ const paths=[[.86,.19,.018,.014],[.66,.35,.011,.010],[.99,.53,.015,.007],[.47,.24,.006,.006],[.90,.23,.005,.014]];
+ return {draw(w,h,t,scroll,dx,dy,fade,planet){
+  const local=planet!==0;
+  if(!fade)return;
+  gl.useProgram(program);
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  gl.enable(gl.SCISSOR_TEST);
+  gl.uniform1f(opacity,fade);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  paths.forEach(([start,y,size,speed],i)=>{
+   const depth=1+size*45;
+   const drift=local?(.11*planet+.29*i):0;
+   const x=w*(((start+drift-t*speed)%1.3+1.3)%1.3-.1)+dx*h*depth;
+   const height=local?y+.12*Math.sin(i+planet)+.08:y;
+   const cy=h*(1-height-.025*Math.sin(t*.09+2*i)+scroll*.19+dy*depth);
+   const r=h*size,b=Math.ceil(r*1.3)+1;
+   if(x<-b||x>w+b||cy<-b||cy>h+b)return;
+   gl.scissor(Math.floor(x)-b,Math.floor(cy)-b,2*b,2*b);
+   gl.uniform4f(body,x,cy,r,i*3.71+planet);
+   const lx=(local?.56*w:.96*w-.73*h*.73)-x;
+   const ly=(local?.96*h:.13*h+.68*h*.73)-cy;
+   const len=Math.hypot(lx,ly,.14*h);
+   gl.uniform3f(light,lx/len,ly/len,-.14*h/len);
+   gl.uniform2f(phase,t*(.12+i*.031)+i,t*(.21+i*.027)+i*.83);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+  });
+  gl.disable(gl.SCISSOR_TEST);gl.disableVertexAttribArray(pos);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ },dispose(){gl.deleteProgram(program);}};
+}
+function makeAboutVoyage(gl,compile,landscape,portrait){
+ const debris=makeDebris(gl,compile);
+ const relief=gl.getParameter(gl.TEXTURE_BINDING_2D);
+ const {prog,vs,fs,storm,desert,wetlands,loaded,seamGrad}=planetProgram(gl,compile);
+ const trip=makeVoyage(gl,compile,prog,portrait);
+ const u={};
+ for(const name of ['res','time','reveal','motion','scroll','tex','viewShift'])u[name]=gl.getUniformLocation(prog,name);
+ for(const name of ['reveal','motion','scroll'])gl.uniform1f(u[name],1);
+ gl.uniform1i(u.tex,1);
+ const tex=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE1);
+ gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([75,52,105]));
+ gl.activeTexture(gl.TEXTURE0);
+ let disposed=false;
+ const earthReady=imgLoad(assets.texture).then(img=>{
+  if(disposed)return;
+  gl.activeTexture(gl.TEXTURE1);
+  uploadEarth(gl,img,seamGrad);
+  gl.activeTexture(gl.TEXTURE0);
+ }).catch(console.warn);
+ const a=gl.getAttribLocation(prog,'a');
+ gl.useProgram(landscape);
+ gl.uniform1i(gl.getUniformLocation(landscape,'stormMap'),2);
+ gl.uniform1i(gl.getUniformLocation(landscape,'desertMap'),3);
+ gl.uniform1i(gl.getUniformLocation(landscape,'wetlandMap'),4);
+ const lens=makeCardLens(gl,compile,gl.canvas,landscape,gl.getAttribLocation(landscape,'a'),relief);
+ const neighbors=gl.getUniformLocation(landscape,'neighbors[0]');
+ const positions=new Float32Array(9);
+ const skyTime=gl.getUniformLocation(landscape,'time');
+ const tracks=[[5,-.24,.065],[7,.19,.16],[8,.015,.32]];
+ return {loaded:Promise.all([loaded,earthReady]),sky(t){
+  // Separate apparent orbits while retaining the Home phases and angular velocities.
+  tracks.forEach(([index,x,y],j)=>{
+   const [,size,phase,speed]=orbits[index];
+   const angle=phase+.6+speed*t;
+   positions[3*j]=x+.115*Math.sin(angle);
+   positions[3*j+1]=y+.04*Math.cos(angle);
+   positions[3*j+2]=size*.034;
+  });
+  gl.uniform3fv(neighbors,positions);
+  gl.uniform1f(skyTime,t);
+ },glass(){lens?.draw();},render(w,h,focus,g,t,triangle,pull=1,offset=1,shift=0,dx=0,dy=0,descent=0,target=6,destination=0,arrival=0,arrivalShift=0){
+  gl.useProgram(prog);
+  gl.uniform2f(u.res,w,h);
+  gl.uniform1f(u.time,t);
+  gl.uniform1f(u.scroll,offset);
+  gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
+  gl.enableVertexAttribArray(a);
+  gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  gl.uniform2f(u.viewShift,dx,dy);
+  trip.render(w,h,pull,g,t,triangle,a,offset,dx,dy,focus,shift,descent,target,destination,arrival,arrivalShift);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // Separate local passes so a change of destination never teleports a rock.
+  const approach=ease((Math.max(focus,arrival)-.58)/.4)*(1-ease(descent/.18))*(1-g);
+  if(approach>0)debris.draw(w,h,t,descent,dx,dy,approach,arrival>focus?destination:target);
+  else if(pull<1/3)debris.draw(w,h,t,offset,dx,dy,1-ease(pull*3),0);
+  gl.useProgram(landscape);
+ },dispose(){
+  disposed=true;
+  debris.dispose();
+  lens?.dispose();gl.deleteTexture(wetlands);gl.deleteTexture(desert); gl.deleteTexture(storm);
+  trip.dispose();
+  gl.deleteTexture(tex);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);
  }};
 }
 function makeGL(canvas,img){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance',depth:false,stencil:false});if(!gl)throw Error('WebGL unavailable');
  function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
- const derivatives=gl.getExtension('OES_standard_derivatives'),textureLod=gl.getExtension('EXT_shader_texture_lod');
- const seamGrad=!!(derivatives&&textureLod);
- const frag=seamGrad?'#extension GL_OES_standard_derivatives : enable\n#extension GL_EXT_shader_texture_lod : enable\n#define DG_GRAD 1\n'+FRAG:FRAG;
- const vs=compile(gl.VERTEX_SHADER,VERT),fs=compile(gl.FRAGMENT_SHADER,frag),prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+ const {prog,vs,fs,seamGrad,storm,desert,wetlands}=planetProgram(gl,compile);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,seamGrad?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);if(seamGrad)gl.generateMipmap(gl.TEXTURE_2D);
+ const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);uploadEarth(gl,img,seamGrad);
  console.info('DEMIGOD planet seam filtering:',seamGrad?'wrapped gradients + mipmaps':'linear fallback');
  const u={};for(const k of ['res','viewShift','time','reveal','scroll','motion','tex','stormTest'])u[k]=gl.getUniformLocation(prog,k);gl.uniform1i(u.tex,0);
+ let lens;
+ try{lens=makeCardLens(gl,compile,canvas,prog,a,tex);}catch(error){console.warn("Card lens unavailable",error);}
  const trip=makeVoyage(gl,compile,prog,canvas.clientWidth<760);
- function draw(t,r,s,m,test=0,x=0,y=0,p=0,g=0,clock=0){gl.uniform2f(u.viewShift,x,y);gl.uniform1f(u.stormTest,test);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform1f(u.time,t);gl.uniform1f(u.reveal,r);gl.uniform1f(u.scroll,s);gl.uniform1f(u.motion,m); 
+ function draw(t,r,s,m,test=0,x=0,y=0,p=0,g=0,clock=0){gl.uniform2f(u.viewShift,x,y);gl.uniform1f(u.stormTest,test);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(u.res,canvas.width,canvas.height);gl.uniform1f(u.time,m?performance.now()/1000:0);gl.uniform1f(u.reveal,r);gl.uniform1f(u.scroll,s);gl.uniform1f(u.motion,m);
  trip.render(canvas.width,canvas.height,p,g,clock,buf,a,s,x,y);
- gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);}
- return {draw,warm(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},dispose(){trip.dispose();gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);}};
+ gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);if(p>0)lens?.draw();}
+ return {draw,warm(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));},dispose(){lens?.dispose();gl.deleteTexture(wetlands);gl.deleteTexture(desert);gl.deleteTexture(storm);trip.dispose();gl.deleteTexture(tex);gl.deleteBuffer(buf);gl.deleteProgram(prog);gl.deleteShader(vs);gl.deleteShader(fs);}};
 }
 // A true software-rendered sphere if WebGL is unavailable. Resolution and update rate are capped.
 function makeCPU(canvas,img){
@@ -521,7 +1054,7 @@ function mount(host,opts={}){
  const box={width:scene.clientWidth,height:scene.clientHeight};
  if(!box.width||!box.height)return;
  const cap=opts.maxDpr||(box.width<=760?1.1:1.5);const limit=opts.maxPixels||2200000;let d=Math.min(devicePixelRatio||1,cap,Math.sqrt(limit/Math.max(1,box.width*box.height)));let cw=Math.max(1,Math.round(box.width*d*qualityScale)),ch=Math.max(1,Math.round(box.height*d*qualityScale));if(gl?.resize)gl.resize(cw,ch);else{if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;}if(rockCanvas.width!==cw)rockCanvas.width=cw;if(rockCanvas.height!==ch)rockCanvas.height=ch;if(gl)gl.draw(t,state==='hero'?reveal:1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview,0,0,pull,galaxy,clock);}
- const ro=new ResizeObserver(resize);ro.observe(scene);resize();const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;},{rootMargin:'100px'});io.observe(host);
+ const ro=new ResizeObserver(resize);ro.observe(scene);resize();const io=new IntersectionObserver(es=>{visible=es[es.length-1].isIntersecting;},{rootMargin:'100px'});io.observe(host);
  function finish(){if(state==='hero')return;if(introTimes.length){const a=introTimes.slice().sort((x,y)=>x-y);const c=closeTimes.slice().sort((x,y)=>x-y);introStats=` · Intro p95 ${a[Math.min(a.length-1,Math.floor(a.length*.95))].toFixed(1)} ms / max ${a.at(-1).toFixed(1)} ms${c.length?' · Close p95 '+c[Math.min(c.length-1,Math.floor(c.length*.95))].toFixed(1)+' ms':''}`; }state='hero';reveal=1;if(gl)gl.draw(t,1,offset,desiredMotion&&!reduced.matches?1:0,stormPreview);intro.hidden=true;intro.style.display='none';scene.style.opacity='1';if(!shown){shown=true;opts.onReady?.();}host.dispatchEvent(new CustomEvent('demigod:ready'));}
  function replay(){if(!ready||dead)return;introTimes=[];closeTimes=[];introStats='';shown=false;state='hold';start=performance.now();readyAt=start;zoomStart=0;reveal=0;scene.style.opacity='0';rocks.draw(t,0,offset,false);if(gl)gl.draw(t,1,0,0,0);intro.hidden=false;intro.style.display='';intro.classList.remove('dg-pass');intro.style.background='#000';logoWrap.style.opacity='0';if(logoMesh&&introBlur)setLogoScale(camera(.37).v,.37);setLogoScale(1);loader.style.opacity='1';skip.style.display='';setProgress(100);opts.onIntro?.();if(reduced.matches)finish();}
  function skipIntro(){if(ready)finish();else{skipPending=true;intro.style.display='none';reveal=1;}}skip.addEventListener('click',skipIntro);
@@ -537,7 +1070,9 @@ function mount(host,opts={}){
  window.addEventListener('pointermove',aim,{passive:true});
  document.documentElement.addEventListener('pointerleave',centerView);
  window.addEventListener('blur',centerView);
- function loop(now){if(dead)return;raf=requestAnimationFrame(loop);if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}let raw=prev===0?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
+ function loop(now){if(dead)return;raf=requestAnimationFrame(loop);// A restored Home can pin the scene before the observer reports its new bounds.
+ if(!visible && !reduced.matches && host.dataset.heroOffset!==undefined && host.closest('[data-home-motion]')) visible=true;
+ if(state==='hero'&&!visible){scene.style.opacity='0';prev=0;return;}let raw=prev===0?0:now-prev;let dt=Math.min(raw/1000,.08);prev=now;if(state==='zoom'&&raw>0){introTimes.push(raw);const z=(now-zoomStart)/2350;if(z>.42&&z<.93)closeTimes.push(raw);}if(!fpsStart)fpsStart=now;fpsFrames++;if(now-fpsStart>900){fps=Math.round(fpsFrames*1000/(now-fpsStart));fpsFrames=0;fpsStart=now;const diag=document.getElementById('dg-perf');if(diag)diag.textContent=`${fps} FPS · Logo: ${logo.dataset.renderer||'loading'} · Planet: ${scene.dataset.renderer||'loading'} · ${Math.round(qualityScale*100)}% · ${logoMesh?logoMesh.triangles.toLocaleString('pl-PL')+' tris · '+logoMesh.canvas.width+'×'+logoMesh.canvas.height:'fallback'} · Blur ${introBlur?'ON':'OFF'}${introStats}`;if(ready&&!document.hidden&&visible&&!reduced.matches&&state==='hero'&&desiredMotion&&fps<43&&now-lastAdapt>1800&&qualityScale>.61){qualityScale=Math.max(.60,qualityScale*.82);lastAdapt=now;resize();}}let mot=desiredMotion&&!reduced.matches;if(mot!==lastMot){frameCount=0;lastMot=mot;}let hostTop=host.getBoundingClientRect().top;let active=visible&&!document.hidden;
  if(mot&&active&&state==='hero')t+=dt;
  // The observer spans two hero heights. Frame the full planet at the start of About.
  const scrollY=host.dataset.heroOffset===undefined?Math.max(0,-hostTop)/Math.max(1,host.clientHeight/2):Math.min(scene.dataset.renderer==='webgl'?1:1.95,+host.dataset.heroOffset);
@@ -557,14 +1092,15 @@ function mount(host,opts={}){
  // Keep zoom and exposure on the same scroll sample.
  pull=zoom;
  galaxy=far;
- if(mot&&active&&pull>0)clock+=dt; else if(!pull)clock=0;
+ // Match the requestAnimationFrame timestamp used by About and the transfer canvas.
+ clock=mot?now/1000:0;
  rockCanvas.style.opacity=String(1-ease(pull*3));
  const shade=1-.46*ease((scrollY-.28)/.56)+.43*ease(pull)-.58*ease(galaxy/.28)+.53*ease((galaxy-.74)/.26);
  const fade=1-ease((scrollY-1.50)/.40);
  scene.style.opacity=String(shade*fade*(state==='hero'?1:state==='zoom'?reveal:0));
  if(state==='loading'||state==='hold'){let a=ease((now-start)/430);logoWrap.style.opacity=String(a);loader.style.opacity=String(a);if(ready&&(reduced.matches||skipPending)){finish();}else if(ready&&now-readyAt>350&&now-start>620){state='zoom';introTimes=[];closeTimes=[];fpsStart=now;fpsFrames=0;zoomStart=now;loader.style.opacity='0';skip.style.display='none';intro.classList.add('dg-pass');}}
  if(state==='zoom'){let z=clamp((now-zoomStart)/2350);let q=z*z*(3-2*z);let scale=Math.exp(Math.log(155)*q);let open=ease((z-.16)/.38);reveal=open;intro.style.background='rgba(0,0,0,'+(1-open)+')';setLogoScale(scale,z);logoWrap.style.opacity=String(1-ease((z-.88)/.10));if(z>=1)finish();}
- if(pull<.34&&state==='hero'&&reveal>.001&&active&&(mot||Math.abs(offset-drawOffset)>.0005||frameCount<2))rocks.draw(t,reveal,offset,reduced.matches,dx,dy);
+ if((!opts.connect||scene.dataset.renderer==='software')&&pull<.34&&state==='hero'&&reveal>.001&&active&&(mot||Math.abs(offset-drawOffset)>.0005||frameCount<2))rocks.draw(t,reveal,offset,reduced.matches,dx,dy);
  if(gl&&state==='hero'&&reveal>.001&&active&&(mot||frameCount<2||Math.abs(offset-drawOffset)>.0005)){gl.draw(t,reveal,offset,mot?1:0,stormPreview,dx,dy,pull,galaxy,clock);drawOffset=offset;frameCount++;}
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;scene.classList.add('dg-no-gl');});
@@ -575,7 +1111,7 @@ function mount(host,opts={}){
  try{logoMesh=await makeLogoMesh();if(dead)return;logoMesh.canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%';logoWrap.appendChild(logoMesh.canvas);logo.style.display='none';logo.dataset.renderer="webgl2-mesh";const diag=document.getElementById("dg-perf");if(diag)diag.title=logoMesh.adapter;console.info("DEMIGOD logo adapter:",logoMesh.adapter);setLogoScale(camera(.37).v,.37);setLogoScale(camera(.68).v,.68);setLogoScale(1);await logoMesh.warm();}catch(e){console.warn("Logo mesh fallback",e);logoMesh?.canvas.remove();logoMesh=null;logo.style.display="";logo.dataset.renderer="vector-fallback";try{buildLogoMaterial(await imgLoad(materialURL),await imgLoad(panelURL));}catch(err){console.warn(err);}}
  }
  if(dead)return;
- setProgress(30);let im=await imgLoad(assets.texture);setProgress(62);setProgress(82);if(dead)return;try{gl=makeGL(canvas,im);}catch(e){console.warn("WebGL unavailable; using software 3D renderer",e.message);let replacement=document.createElement("canvas");canvas.replaceWith(replacement);canvas=replacement;gl=await makeCPUWorker(canvas,im);if(dead){gl.dispose();return;}scene.dataset.renderer="software";}if(!scene.dataset.renderer)scene.dataset.renderer="webgl";resize();setProgress(94);if(gl.warm){gl.draw(0,1,0,1);await new Promise(r=>requestAnimationFrame(r));gl.warm();}gl.draw(0,1,0,0);setProgress(100);}catch(err){console.warn('DEMIGOD fallback:',err);scene.classList.add('dg-no-gl');setProgress(100);}if(dead)return;ready=true;readyAt=performance.now();if(reduced.matches||skipPending)finish();})();
+ setProgress(30);let im=opts.connect?null:await imgLoad(assets.texture);setProgress(62);setProgress(82);if(dead)return;try{gl=opts.connect?opts.connect(canvas):makeGL(canvas,im);}catch(e){console.warn("WebGL unavailable; using software 3D renderer",e.message);let replacement=document.createElement("canvas");canvas.replaceWith(replacement);canvas=replacement;gl=await makeCPUWorker(canvas,im||await imgLoad(assets.texture));if(dead){gl.dispose();return;}scene.dataset.renderer="software";}if(!scene.dataset.renderer)scene.dataset.renderer="webgl";resize();setProgress(94);if(gl.warm){gl.draw(0,1,0,1);await new Promise(r=>requestAnimationFrame(r));gl.warm();}gl.draw(0,1,0,0);setProgress(100);}catch(err){console.warn('DEMIGOD fallback:',err);scene.classList.add('dg-no-gl');setProgress(100);}if(dead)return;ready=true;readyAt=performance.now();if(reduced.matches||skipPending)finish();})();
  if(reduced.matches||opts.skipIntro){skipPending=true;intro.style.display='none';}
  opts.onIntro?.();raf=requestAnimationFrame(loop);
  return {ready:readyPromise,replay,skip:skipIntro,setMotion(v){desiredMotion=!!v;},setIntroBlur(v){introBlur=!!v;},setIntroFull(v){introFull=!!v;},setStormPreview(v){stormPreview=v?1:0;frameCount=0;},destroy(){
@@ -584,5 +1120,5 @@ function mount(host,opts={}){
  window.removeEventListener('blur',centerView);
  dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();window.removeEventListener('resize',logoResize);gl?.dispose();scene.remove();intro.remove();host.style.position=oldPos;}};
 }
-global.DemigodHero={mount};
+global.DemigodHero={mount,makeGalaxy:(gl,compile,portrait)=>makeVoyage(gl,compile,null,portrait),stormShader:stormShader+'\nuniform float time;\n'+materials,makeVoyage:makeAboutVoyage};
 })(window);

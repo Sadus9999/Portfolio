@@ -1,14 +1,12 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-
 const random = (min: number, max: number) => min + Math.random() * (max - min)
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 
 // Prefer open sky over a flash hidden by artwork or directly behind the copy.
 function burstPoint(scene: Element) {
   const obstacles = Array.from(scene.querySelectorAll(
-    ".media-frame, .home-statement, .home-section-heading, .home-works-title span, .capabilities-content, .home-pill"
+    ".media-frame, .home-statement, .home-section-heading, .home-works-title span, .capabilities-content, .home-pill, .hero-headline, .bio-title h1, .bio-profile, .contact-address"
   ), node => node.getBoundingClientRect())
   const w = document.documentElement.clientWidth
   const h = innerHeight
@@ -118,69 +116,53 @@ function flight(canvas: HTMLCanvasElement, scene: Element, done: () => void) {
   return () => cancelAnimationFrame(frame)
 }
 
-export default function Meteors() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current!
-    const tracks = Array.from(canvas.closest("main")!.querySelectorAll(".home-track"))
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)")
-    let timer = 0
-    let cancel: (() => void) | undefined
-    let observer: IntersectionObserver
-    const visible = new Set<Element>()
-
-    function stop() {
-      clearTimeout(timer)
+// The layer travels with the WebGL canvas. Moving it never restarts a flight.
+export function createMeteors() {
+  const layer = document.createElement("div")
+  layer.className = "planet-meteors"
+  layer.setAttribute("aria-hidden", "true")
+  layer.style.cssText = "position:fixed;inset:0;overflow:clip;pointer-events:none"
+  layer.hidden = true
+  const canvas = document.createElement("canvas")
+  canvas.style.cssText = "position:absolute;top:0;left:0"
+  layer.append(canvas)
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+  let timer = 0
+  let cancel: (() => void) | undefined
+  function stop() {
+    clearTimeout(timer)
+    timer = 0
+    cancel?.()
+    cancel = undefined
+    layer.hidden = true
+  }
+  function schedule(first = true) {
+    if (reduced.matches || document.hidden) return stop()
+    if (timer || cancel) return
+    timer = window.setTimeout(() => {
       timer = 0
-      cancel?.()
-      cancel = undefined
-      canvas.hidden = true
-    }
-    function schedule(first = true) {
-      if (reduced.matches || document.hidden || !visible.size) return stop()
-      if (timer || cancel) return
-      timer = window.setTimeout(() => {
-        timer = 0
-        const scene = Array.from(visible).find(track => {
-          const box = track.getBoundingClientRect()
-          return box.top < innerHeight / 2 && box.bottom >= innerHeight / 2
-        })
-        if (!scene) return schedule()
-        canvas.hidden = false
-        cancel = flight(canvas, scene, () => {
-          stop()
-          schedule(false)
-        })
-      }, first ? random(1300, 3200) : random(5500, 12500))
-    }
-    const refresh = () => schedule()
-    function observe() {
-      observer?.disconnect()
-      visible.clear()
-      const inset = Math.floor(innerHeight * .42)
-      observer = new IntersectionObserver(entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target)
-          else visible.delete(entry.target)
-        }
-        schedule()
-      }, { rootMargin: `-${inset}px 0px` })
-      tracks.forEach(track => observer.observe(track))
-    }
-    observe()
-    window.addEventListener("resize", observe)
-    document.addEventListener("visibilitychange", refresh)
-    reduced.addEventListener("change", refresh)
-    return () => {
+      const scene = layer.closest("main") ?? document.querySelector(".demigod-home") ?? document.body
+      layer.hidden = false
+      cancel = flight(canvas, scene, () => {
+        stop()
+        schedule(false)
+      })
+    }, first ? random(1300,3200) : random(5500,12500))
+  }
+  const refresh = () => schedule()
+  document.addEventListener("visibilitychange", refresh)
+  reduced.addEventListener("change", refresh)
+  return {
+    follow(world: HTMLCanvasElement) {
+      layer.style.zIndex = world.style.zIndex
+      world.after(layer)
+      schedule()
+    },
+    dispose() {
       stop()
-      observer.disconnect()
-      window.removeEventListener("resize", observe)
       document.removeEventListener("visibilitychange", refresh)
       reduced.removeEventListener("change", refresh)
+      layer.remove()
     }
-  }, [])
-
-  return <div aria-hidden="true" style={{ position: "fixed", inset: 0, overflow: "clip", pointerEvents: "none" }}>
-    <canvas hidden ref={ref} style={{ position: "absolute", top: 0, left: 0 }} />
-  </div>
+  }
 }

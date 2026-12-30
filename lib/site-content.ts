@@ -20,7 +20,7 @@ export type SiteContent = {
   }
   about: { statement: string; cta: string }
   services: Array<{ id: string; title: string; description: string; image: string }>
-  caseStudies: Array<{ id: string; title: string; category: string; description?: string; image: string; href: string }>
+  caseStudies: Array<{ addedOn?: string; readMinutes?: number; projectType?: string; id: string; title: string; category: string; description?: string; image: string; href: string }>
   featuredWorkIds: string[]
   capabilities: {
     statement: string
@@ -57,9 +57,9 @@ export const defaultSiteContent: SiteContent = {
     { id: "motion", title: "Motion Design", description: "Creating explainer videos, product animations, and visual stories using motion and animation.", image: "/home/service-motion.png" },
   ],
   caseStudies: [
-    { id: "luisa", title: "Premium Online Store", category: "UX/UI Design", image: "/home/case-01.png", href: "/case-studies" },
-    { id: "auto-parts", title: "Auto Parts Store", description: "A straightforward store for finding and buying car parts.", category: "UX/UI Design", image: "/home/case-02.png", href: "/case-studies" },
-    { id: "corporate", title: "Corporate Website", category: "UX/UI Design", image: "/home/case-03.png", href: "/case-studies" },
+    { id: "luisa", addedOn: "2026-01-24", readMinutes: 5, projectType: "E-commerce", title: "Premium Online Store", category: "UX/UI Design", image: "/home/case-01.png", href: "/case-studies" },
+    { id: "auto-parts", addedOn: "2026-11-09", readMinutes: 1, projectType: "E-commerce", title: "Auto Parts Store", description: "A straightforward store for finding and buying car parts.", category: "UX/UI Design", image: "/home/case-02.png", href: "/case-studies" },
+    { id: "corporate", addedOn: "2026-11-09", readMinutes: 1, projectType: "Corporate", title: "Corporate Website", category: "UX/UI Design", image: "/home/case-03.png", href: "/case-studies" },
   ],
   featuredWorkIds: [],
   capabilities: {
@@ -116,6 +116,9 @@ export function parseSiteContent(raw: unknown): SiteContent {
     assertText(item.title, "caseStudy.title")
     assertText(item.category, "caseStudy.category")
     if (item.description !== undefined) assertText(item.description, "caseStudy.description", 500)
+    if (item.projectType !== undefined) assertText(item.projectType, "caseStudy.projectType", 100)
+    if (item.addedOn !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(item.addedOn) || !Number.isFinite(Date.parse(item.addedOn)))) throw new Error("Invalid caseStudy.addedOn")
+    if (item.readMinutes !== undefined && (!Number.isInteger(item.readMinutes) || item.readMinutes < 1)) throw new Error("Invalid caseStudy.readMinutes")
     assertUrl(item.image, "caseStudy.image")
     assertUrl(item.href, "caseStudy.href")
   }

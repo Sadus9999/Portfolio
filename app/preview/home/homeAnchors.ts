@@ -1,3 +1,4 @@
+import { currentVisit } from "./scrollHistory"
 import { clamp } from "./sectionScroll"
 
 export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule: () => void) {
@@ -5,7 +6,9 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
   curtain.className = "home-anchor-fade"
   curtain.setAttribute("aria-hidden", "true")
   let frame = 0
-  let replay: { track: HTMLElement; elapsed: number } | null = null
+  const visited = new WeakSet<HTMLElement>()
+  const desktop = matchMedia("(min-width: 761px)")
+  let replay: { track: HTMLElement; elapsed: number; instant: boolean } | null = null
 
   function stop() {
     cancelAnimationFrame(frame)
@@ -44,10 +47,15 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
           track.focus({ preventScroll: true })
         }
         // Move once under the fade so intervening tracks never enter the viewport.
-        if (pinned) replay = { track, elapsed: 0 }
+        if (pinned) {
+          const instant = desktop.matches && visited.has(track)
+          replay = { track, elapsed: instant ? length : 0, instant }
+          if (desktop.matches) visited.add(track)
+        }
         window.scrollTo({ top: scrollY + track.getBoundingClientRect().top + distance, behavior: "instant" })
         entered = now
-        if (track.id === "contact") {
+        // Desktop Contact already uses one-shot intersection observers.
+        if (track.id === "contact" && !desktop.matches) {
           for (const animation of track.getAnimations({ subtree: true })) {
             if (animation instanceof CSSAnimation && animation.playState === "finished" &&
               ["contact-in", "contact-line", "contact-letter", "contact-draw"].includes(animation.animationName)) animation.currentTime = 0
@@ -60,7 +68,7 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
         curtain.style.opacity = String(1 - t * t * (3 - 2 * t))
         if (t === 1) curtain.remove()
       }
-      if (replay) replay.elapsed = elapsed
+      if (replay && !replay.instant) replay.elapsed = elapsed
       schedule()
       if (curtain.isConnected || (replay && replay.elapsed < length)) frame = requestAnimationFrame(tick)
       else stop()
@@ -87,12 +95,13 @@ export function homeAnchors(root: HTMLElement, motion: MediaQueryList, schedule:
   motion.addEventListener("change", interrupt)
   root.addEventListener("click", click)
   const initial = document.getElementById(location.hash.slice(1))
-  if (!motion.matches && initial?.matches(".home-track") && root.contains(initial)) {
+  if (currentVisit().visit.y === undefined && !motion.matches && initial?.matches(".home-track") && root.contains(initial)) {
     // Measure after sticky panel styles have been installed on hydration.
     frame = requestAnimationFrame(() => go(initial, true))
   }
 
   return {
+    visited,
     get replay() { return replay },
     dispose() {
       cancelAnimationFrame(frame)

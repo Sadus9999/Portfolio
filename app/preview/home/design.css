@@ -51,7 +51,7 @@
   z-index: 3;
 }
 
-.demigod-home .service-card.media-frame {
+.demigod-home :is(.service-card,.bio-card,.bio-tool).media-frame {
   background:
     radial-gradient(ellipse at 92% 4%, rgb(255 255 255 / .09), transparent 66%),
     radial-gradient(ellipse at 0% 60%, rgb(255 255 255 / .08), transparent 76%),
@@ -67,14 +67,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .demigod-home .media-card > img { transition: opacity .32s ease, transform .45s ease; }
 }
-
-/* Engines without SVG backdrop filters retain the soft glass surface. */
-@supports (backdrop-filter: url("#dg-card-lens")) and (-webkit-app-region: no-drag) {
-  @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-    .demigod-home .media-frame { backdrop-filter: url("#dg-card-lens") blur(5px); }
-  }
-}
-
 
 .service-card > img {
   display: block;

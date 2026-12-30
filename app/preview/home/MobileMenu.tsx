@@ -6,13 +6,13 @@ import { useEffect, useRef } from "react"
 
 const links = [
   { href: "#top", label: "Home", Icon: HomeIcon },
-  { href: "#about", label: "About me", Icon: UserIcon },
-  { href: "#case-studies", label: "Case Studies", Icon: MagnifyingGlassIcon },
-  { href: "#portfolio", label: "Portfolio", Icon: PhotoIcon },
+  { href: "/about", label: "About me", Icon: UserIcon },
+  { href: "/case-studies", label: "Case Studies", Icon: MagnifyingGlassIcon },
+  { href: "/portfolio", label: "Portfolio", Icon: PhotoIcon },
   { href: "#contact", label: "Contact", Icon: EnvelopeIcon },
 ]
 
-export default function MobileMenu() {
+export default function MobileMenu({ about = false, studies = false, portfolio = false }: { about?: boolean, studies?: boolean, portfolio?: boolean }) {
   const details = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const menu = details.current!
@@ -38,7 +38,8 @@ export default function MobileMenu() {
       <summary aria-label="Toggle navigation"><Bars3Icon width={32} /><XMarkIcon width={32} /></summary>
       <nav aria-label="Mobile navigation">
         {links.map(({ href, label, Icon }) => (
-          <a key={href} href={href} onClick={() => { if (details.current) details.current.open = false }}>
+          <a key={href} href={(portfolio && href === "/portfolio") || about && href === "/about" ? "#top" : (about || studies || portfolio) && href.startsWith("#") && href !== "#contact" ? "/preview/home" + href : href}
+            aria-current={(portfolio && href === "/portfolio") || (about && href === "/about") || (studies && href === "/case-studies") ? "page" : undefined} onClick={() => { if (details.current) details.current.open = false }}>
             <Shine>{label}</Shine><Icon width={28} aria-hidden="true" />
           </a>
         ))}
