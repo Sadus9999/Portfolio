@@ -50,7 +50,7 @@
     animation: home-recover 0s 15s forwards;
   }
   .home-experience[data-intro-phase="checking"] .dg-hero-host { visibility: visible; }
-  .home-experience[data-intro-phase="checking"] .dg-hero-host::before {
+  .home-experience[data-intro-phase="checking"] .dg-hero-host:not(:has(.dg-scene[data-ready]))::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -60,20 +60,20 @@
   }
 }
 @keyframes homepage-ui-enter {
-  from { opacity: 0; transform: translate3d(0,24px,0); filter: blur(8px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
+  from { opacity: 0; transform: translate3d(0,24px,0); }
+  to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-experience[data-intro-phase="revealing"]
-    :is(.home-header, .hero-note, .hero-eyebrow, .hero-headline h1 > span, .hero-headline h1 > em, .hero-cta) {
-    animation: homepage-ui-enter 700ms cubic-bezier(.22,1,.36,1) both;
+    :where(.home-header, .hero-note, .hero-eyebrow, .hero-headline h1 > span, .hero-headline h1 > em, .hero-cta) {
+    animation: homepage-ui-enter 760ms cubic-bezier(.25,.65,.3,1) both;
   }
-  .home-experience[data-intro-phase="revealing"] .hero-note-left { animation-delay: 80ms; }
-  .home-experience[data-intro-phase="revealing"] .hero-note-right { animation-delay: 160ms; }
-  .home-experience[data-intro-phase="revealing"] .hero-eyebrow { animation-delay: 240ms; }
-  .home-experience[data-intro-phase="revealing"] .hero-headline h1 > span { animation-delay: 320ms; }
-  .home-experience[data-intro-phase="revealing"] .hero-headline h1 > em { animation-delay: 400ms; }
-  .home-experience[data-intro-phase="revealing"] .hero-cta { animation-delay: 520ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-note-left { animation-delay: 140ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-note-right { animation-delay: 280ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-eyebrow { animation-delay: 420ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-headline h1 > span { animation-delay: 560ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-headline h1 > em { animation-delay: 700ms; }
+  .home-experience[data-intro-phase="revealing"] .hero-cta { animation-delay: 880ms; }
 }
 .demigod-home, .demigod-home *, .demigod-home *::before, .demigod-home *::after { box-sizing: border-box; }
 .demigod-home img { display: block; max-width: 100%; }
@@ -463,7 +463,10 @@
 /* Keep the fixed scene active through the pullback and exit, behind the page copy. */
 html[data-study-departure] .demigod-home:not(.study-detail) { opacity: 0; }
 .dg-hero-host { position: absolute; inset: 0 0 -100%; z-index: 0; pointer-events: none; }
-[data-home-motion] .dg-hero-host { position: fixed; inset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Match the renderer before hydration and while browser controls collapse. */
+  .dg-hero-host { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; }
+}
 .home-hero ~ .home-section { position: relative; }
 .home-about .home-statement { text-shadow: 0 1px 5px #000; }
 @keyframes home-loader-expire { to { visibility: hidden; } }

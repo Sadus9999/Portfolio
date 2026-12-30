@@ -54,7 +54,7 @@ export default function HomeExperience({ introEnabled, children }: { introEnable
 
   useEffect(() => {
     if (phase !== "revealing") return
-    const timer = window.setTimeout(() => setPhase("ready"), 1300)
+    const timer = window.setTimeout(() => setPhase("ready"), 1750)
     return () => window.clearTimeout(timer)
   }, [phase])
 

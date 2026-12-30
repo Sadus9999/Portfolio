@@ -139,10 +139,16 @@ function createScene(canvas: HTMLCanvasElement, makeVoyage: VoyageFactory, storm
     gl.viewport(0,0,width,height)
     measure()
   }
+  let resizePending = true
   const draw = (now: number) => {
     frame = 0
     if (!flying && !canvas.clientWidth) return
     if (!loaded || disposed || document.hidden || gl.isContextLost()) return
+    // Resizing clears WebGL. Repaint in the same frame, including adaptive DPR changes.
+    if (resizePending) {
+      resizePending = false
+      resize()
+    }
     const time = motion.matches ? 0 : now/1000
     const camera = flying ?? pose
     const { pull, far, offset, focus, shift, dx, dy, down, progress, exit } = camera
@@ -169,7 +175,7 @@ function createScene(canvas: HTMLCanvasElement, makeVoyage: VoyageFactory, storm
       if (now-sample > 1200) {
         if (!flying && frames*1000/(now-sample)<43 && scale>.8) {
           scale *= .83
-          resize()
+          resizePending = true
         }
         sample = now
         frames = 0
@@ -179,7 +185,7 @@ function createScene(canvas: HTMLCanvasElement, makeVoyage: VoyageFactory, storm
   }
   const restart = () => {
     cancelAnimationFrame(frame)
-    resize()
+    resizePending = true
     frame = requestAnimationFrame(draw)
   }
   const lost = () => {
