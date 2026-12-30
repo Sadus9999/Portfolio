@@ -1,7 +1,7 @@
 import { PortfolioHeader, PortfolioContact, Heading, HighlightedStatement } from "./PortfolioLayout"
 import { cookies } from "next/headers"
 import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Link from "next/link"
 import { loadGallery } from "@/lib/r2"
 import { defaultSiteContent, loadSiteContent } from "@/lib/site-content"
@@ -19,6 +19,7 @@ import "./mobile.css"
 import "./cosmos.css"
 
 export const dynamic = "force-dynamic"
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" }
 
 // Only the development homepage can opt into repository fixtures.
 const localPreview = process.env.NODE_ENV === "development" && process.env.DEMIGOD_LOCAL_PREVIEW === "1"

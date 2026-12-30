@@ -13,7 +13,13 @@
   .home-logo { width: 128px; }
   .home-nav, .header-cta, .case-link-wide { display: none; }
   .home-mobile-nav, .case-link-small { display: block; }
-  .home-hero { height: auto; min-height: 100svh; }
+  /* Reserve the full scene even with Chrome's toolbar open. Keep the CTA
+     inside the smaller visible area so collapsing the toolbar never moves it. */
+  .home-hero { height: auto; min-height: 100vh; min-height: 100lvh; }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero .dg-hero-host { min-height: 100%; }
+    .home-hero .dg-hero-host .dg-scene { position: absolute; height: 100%; }
+  }
   .hero-content { height: auto; min-height: 100svh; padding-block: 109px clamp(32px, 9.6svh, 74px); gap: 34px; }
   .hero-note { font-size: 14px; color: var(--dng-v100); text-shadow: 0 1px 3px #000; }
   .hero-note-right { position: static; align-self: flex-end; margin-block: auto; font-size: 12px; color: white; }
