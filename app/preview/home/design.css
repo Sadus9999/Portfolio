@@ -1,3 +1,12 @@
+/* Orbitron derivative with Polish glyphs. See /home/demigod-display-OFL.txt. */
+@font-face {
+  font-family: "Demigod Display";
+  src: url("/home/demigod-display.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 :root {
   --dng-accent: #683fbe;
   --dng-accent-hover: rgb(104 63 190 / .2);
@@ -86,7 +95,7 @@
 .service-info h3 {
   margin: 0 0 16px;
   color: var(--dng-b50);
-  font: 700 24px/1.3 "Orbitron", sans-serif;
+  font: 700 24px/1.3 "Demigod Display", sans-serif;
   letter-spacing: .05em;
   overflow-wrap: anywhere;
 }

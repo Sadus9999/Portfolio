@@ -173,7 +173,7 @@
     padding: 0 32px;
     height: clamp(56px, 11svh, 76px);
     border-bottom: 1px solid #502e92;
-    font: 500 18px "Orbitron", sans-serif;
+    font: 500 18px "Demigod Display", sans-serif;
     color: #d7d4da;
   }
   .home-mobile-nav nav svg { color: #bca3ef; }

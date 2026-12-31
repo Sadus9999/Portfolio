@@ -32,13 +32,13 @@
 .bio-title { padding: clamp(52px,6.25vw,180px) 0; text-transform: uppercase; }
 .bio-title p {
   margin: 0 0 16px;
-  font: 400 var(--hero-label-size)/1.2 Orbitron,sans-serif;
+  font: 400 var(--hero-label-size)/1.2 "Demigod Display",sans-serif;
   letter-spacing: .51em;
   text-shadow: 0 0 28px #b18cfe;
 }
 .bio-title h1 {
   margin: 0;
-  font: 700 min(9.7vw,280px)/.93 Orbitron,sans-serif;
+  font: 700 min(9.7vw,280px)/.93 "Demigod Display",sans-serif;
   word-spacing: -.2em;
   text-shadow: 0 2px 18px #080413cc;
 }
@@ -55,11 +55,11 @@
   color: #d2cfd8;
 }
 .bio-card :is(h2,h3,h4,p,ul) { margin: 0; }
-.bio-card :is(h2,h3) { font-family: Orbitron,sans-serif; line-height: 1.3; color: white; }
+.bio-card :is(h2,h3) { font-family: "Demigod Display",sans-serif; line-height: 1.3; color: white; }
 .bio-profile { color: #c1b0e4; overflow-wrap: anywhere; }
 .bio-photo { width: 100%; height: auto; aspect-ratio: 352/381; object-fit: cover; border-radius: 8px; }
 .bio-profile h2 { margin-top: 20px; font-size: clamp(23px,2.7vw,72px); letter-spacing: .05em; }
-.bio-role { font: 500 clamp(15px,1.45vw,40px)/1.4 Orbitron,sans-serif; }
+.bio-role { font: 500 clamp(15px,1.45vw,40px)/1.4 "Demigod Display",sans-serif; }
 .bio-profile h3 { margin: 30px 0 20px; padding-top: 26px; border-top: 1px solid #683fbe; font-size: clamp(20px,2.1vw,56px); }
 .bio-profile h4 { margin: 30px 0 8px; color: white; }
 .bio-profile ul { padding: 0; }

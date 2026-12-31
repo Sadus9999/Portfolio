@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400&family=Inter:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Orbitron:wght@400;500;600;700;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400&family=Inter:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap");
 
 .demigod-home {
   --violet: var(--dng-accent);
@@ -90,7 +90,7 @@
   background: transparent;
   min-height: clamp(48px, 4vw, 72px);
   padding: 0 8px;
-  font: 400 clamp(12px, 1.18vw, 18px)/1.2 "Orbitron", sans-serif;
+  font: 400 clamp(12px, 1.18vw, 18px)/1.2 "Demigod Display", sans-serif;
   text-transform: uppercase;
   white-space: nowrap;
   text-align: center;
@@ -162,7 +162,7 @@
   .home-logo:hover .home-logo-light { opacity: 1; }
 }
 .home-nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(18px, 1.9vw, 65px); margin-left: auto; min-width: 0; }
-.home-nav a { color: #aaa2b3; font: 500 clamp(12px, 1vw, 27px) "Orbitron",sans-serif; white-space: nowrap; letter-spacing: .035em; transition: color .2s; }
+.home-nav a { color: #aaa2b3; font: 500 clamp(12px, 1vw, 27px) "Demigod Display",sans-serif; white-space: nowrap; letter-spacing: .035em; transition: color .2s; }
 .home-heading-row a { transition: color .2s; }
 :is(.home-nav,.home-heading-row) a:is(:hover,:focus-visible) { color: #fff; }
 .header-cta { flex-shrink: 0; padding-inline: clamp(20px, 2.3vw, 80px); min-height: clamp(46px, 3vw, 72px); }
@@ -213,11 +213,11 @@
 @media (max-width: 640px) {
   .demigod-home { --hero-label-size: clamp(12px, 3.7vw, 16px); }
 }
-.hero-eyebrow { margin: 0 0 16px; text-transform: uppercase; color: #f0ecf9; letter-spacing: .51em; text-shadow: 0 0 65px #9747ff; font: 400 var(--hero-label-size)/1.2 "Orbitron",sans-serif; }
+.hero-eyebrow { margin: 0 0 16px; text-transform: uppercase; color: #f0ecf9; letter-spacing: .51em; text-shadow: 0 0 65px #9747ff; font: 400 var(--hero-label-size)/1.2 "Demigod Display",sans-serif; }
 .hero-headline .hero-cta { margin-top: var(--cta-gap); }
 .hero-headline h1 { display: flex; flex-direction: column; max-width: 100%; margin: 0; font-weight: 400; text-transform: uppercase; }
 .hero-headline h1 > span {
-  font: 900 min(10.7vw, 16svh, 415px)/var(--hero-first-line) "Orbitron", sans-serif;
+  font: 900 min(10.7vw, 16svh, 415px)/var(--hero-first-line) "Demigod Display", sans-serif;
   color: #fff;
   letter-spacing: .05em;
 }
@@ -241,7 +241,7 @@
   margin: 0 0 clamp(12px, 1.25vw, 32px);
   text-transform: uppercase;
   color: var(--lavender);
-  font: 400 var(--heading-size)/1.2 "Orbitron", sans-serif;
+  font: 400 var(--heading-size)/1.2 "Demigod Display", sans-serif;
   letter-spacing: .51em;
   text-shadow: 0 0 40px #9747ff;
 }
@@ -276,7 +276,7 @@
 /* Case study cards preserve individual aspect ratios at any desktop width. */
 .home-cases { padding-bottom: clamp(90px,8vw,260px); }
 .home-heading-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
-.home-heading-row > a { margin-bottom: clamp(18px,2vw,65px); color: var(--violet-light); font: 700 clamp(12px,1.1vw,30px) "Orbitron",sans-serif; white-space: nowrap; }
+.home-heading-row > a { margin-bottom: clamp(18px,2vw,65px); color: var(--violet-light); font: 700 clamp(12px,1.1vw,30px) "Demigod Display",sans-serif; white-space: nowrap; }
 .case-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--tile-gap); align-items: center; }
 .case-card-0 { --media-card-ratio: 387 / 335; }
 .case-card-1 { --media-card-ratio: 388 / 668; }
@@ -296,7 +296,7 @@
   font-size: clamp(60px,7.5vw,250px);
   text-align: center; letter-spacing: .02em; text-shadow: 0 0 48px rgba(151,71,255,.58);
 }
-.home-works-title > span:first-child { font: 900 1em/.89 "Orbitron",sans-serif; color: #fff; }
+.home-works-title > span:first-child { font: 900 1em/.89 "Demigod Display",sans-serif; color: #fff; }
 .home-works-title > span:last-child { font: 400 1.03em/.85 "Cinzel",serif; color: #8260c9; }
 /* Portfolio category title and divider form one centered group. */
 .home-works .home-section-heading {
@@ -375,7 +375,7 @@
   padding-bottom: clamp(60px,5vw,150px);
 }
 .contact-eyebrow { color:#8260c9; font: 400 clamp(26px,3.125vw,88px) "Cinzel",serif; margin: clamp(16px,2vw,52px) 0 0; }
-.contact-mail { display: inline-block; font: 400 clamp(20px,4.4vw,145px) "Orbitron",sans-serif; letter-spacing:.05em; overflow-wrap:anywhere; line-height:1.25; }
+.contact-mail { display: inline-block; font: 400 clamp(20px,4.4vw,145px) "Demigod Display",sans-serif; letter-spacing:.05em; overflow-wrap:anywhere; line-height:1.25; }
 .home-footer { width:100%; display:flex; align-items:center; flex-direction:column; gap: clamp(20px,2vw,55px); padding: 0 var(--page-gutter) 32px; background: #000; border:0; }
 .footer-bottom { display:flex; flex-direction:column; gap:12px; text-align:center; align-items:center; }
 .footer-socials { display:flex; gap:24px; font:700 clamp(14px,1.2vw,28px) "Inter",sans-serif; color:var(--violet); }
@@ -506,7 +506,7 @@ html[data-study-departure] .demigod-home:not(.study-detail) { opacity: 0; }
 
 .language-switch {
   flex:none; width:44px; height:44px; color:#d5baff; cursor:pointer;
-  background:transparent; border:0; font:600 14px Orbitron,sans-serif;
+  background:transparent; border:0; font:600 14px "Demigod Display",sans-serif;
 }
 .language-switch:hover { color:white; text-shadow:0 0 12px #a06afa; }
 @media (max-width:960px) {
