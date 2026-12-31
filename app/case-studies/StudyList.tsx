@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 
 const pageSize = 6
 
-export default function StudyList({ types, children }: { types: string[], children: ReactNode[] }) {
+export default function StudyList({ pl, types, children }: { pl:boolean, types: string[], children: ReactNode[] }) {
   const [filter, setFilter] = useState("")
   const [page, setPage] = useState(0)
   useLayoutEffect(() => {
@@ -29,22 +29,22 @@ export default function StudyList({ types, children }: { types: string[], childr
   }
 
   return <>
-    <div ref={controls} className="study-filters" role="group" aria-label="Project type" tabIndex={-1}>
+    <div ref={controls} className="study-filters" role="group" aria-label={pl ? "Typ projektu" : "Project type"} tabIndex={-1}>
       {categories.length > 1 && ["", ...categories].map(type =>
         <button key={type} aria-pressed={type === filter} onClick={() => {
           currentVisit().visit.study = {filter:type, page:0}
           setFilter(type)
           setPage(0)
-        }}>{type || "All"}</button>
+        }}>{type || (pl ? "Wszystkie" : "All")}</button>
       )}
     </div>
     <div className="study-list" aria-live="polite">
       {children.map((card, i) => <div key={i} hidden={!visible.has(i)}>{card}</div>)}
     </div>
     {total > 1 && <nav className="study-pages" aria-label="Case studies pages">
-      <button disabled={!page} onClick={() => changePage(page - 1)}>Previous</button>
+      <button disabled={!page} onClick={() => changePage(page - 1)}>{pl ? "Poprzednia" : "Previous"}</button>
       <span>{page + 1} / {total}</span>
-      <button disabled={page + 1 === total} onClick={() => changePage(page + 1)}>Next</button>
+      <button disabled={page + 1 === total} onClick={() => changePage(page + 1)}>{pl ? "Następna" : "Next"}</button>
     </nav>}
   </>
 }

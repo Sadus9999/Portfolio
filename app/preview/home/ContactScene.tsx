@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ClipboardDocumentIcon, CheckIcon } from "@heroicons/react/24/outline"
 
 type Props = {
+  pl: boolean
   email: string
   eyebrow: string
   outline: ReactNode
@@ -11,7 +12,7 @@ type Props = {
   children: ReactNode
 }
 
-export default function ContactScene({ email, eyebrow, heading, outline, children }: Props) {
+export default function ContactScene({ pl, email, eyebrow, heading, outline, children }: Props) {
   const scene = useRef<HTMLDivElement>(null)
   const logo = useRef<HTMLDivElement>(null)
   const link = useRef<HTMLAnchorElement>(null)
@@ -76,11 +77,11 @@ export default function ContactScene({ email, eyebrow, heading, outline, childre
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(email)
-      setMessage("Copied")
+      setMessage(pl ? "Skopiowano" : "Copied")
     } catch {
       const selection = window.getSelection()
       if (link.current && selection) selection.selectAllChildren(link.current)
-      setMessage("Copy manually")
+      setMessage(pl ? "Skopiuj ręcznie" : "Copy manually")
     }
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setMessage(""), 2400)
@@ -106,15 +107,15 @@ export default function ContactScene({ email, eyebrow, heading, outline, childre
               <span style={{ animationDelay: i * 26 + "ms" }}>{letter}</span>
             </span>)}
           </a>
-          <button type="button" className="contact-copy" aria-label="Copy email address" onClick={copyEmail}>
-            {message.startsWith("Copied") ? <CheckIcon width={22} /> : <ClipboardDocumentIcon width={22} />}
+          <button type="button" className="contact-copy" aria-label={pl ? "Kopiuj adres e-mail" : "Copy email address"} onClick={copyEmail}>
+            {(message === "Skopiowano" || message === "Copied") ? <CheckIcon width={22} /> : <ClipboardDocumentIcon width={22} />}
           </button>
           <span role="status" className="contact-feedback">{message}</span>
         </div>
       </section>
       <footer className="home-footer">
         <div ref={logo} className="contact-logo">
-          <button type="button" className="contact-helmet" aria-label="Light up the DEMIGOD logo"
+          <button type="button" className="contact-helmet" aria-label={pl ? "Podświetl logo DEMIGOD" : "Light up the DEMIGOD logo"}
             onClick={() => setPulse(n => n + 1)} />
           <svg viewBox="0 0 174 26" role="img" aria-label="DEMIGOD" className="contact-outline">
             <defs>{outline}</defs>

@@ -497,9 +497,25 @@ html[data-study-departure] .demigod-home:not(.study-detail) { opacity: 0; }
   text-wrap: balance;
 }
 @media (max-width: 760px) {
-  .home-grid-cta { width: min(100%, (300cqw - var(--tile-gap)) / 4); }
+  .home-grid-cta { width: 100%; }
 }
 
 .footer-socials { align-items: center; }
 .footer-socials svg { display: block; width: 1.2em; height: 1.2em; }
 .footer-socials a:hover svg { filter: drop-shadow(0 0 6px #9450ff); }
+
+.language-switch {
+  flex:none; width:44px; height:44px; color:#d5baff; cursor:pointer;
+  background:transparent; border:0; font:600 14px Orbitron,sans-serif;
+}
+.language-switch:hover { color:white; text-shadow:0 0 12px #a06afa; }
+@media (max-width:960px) {
+  .language-switch { margin-left:auto; margin-right:12px; }
+}
+.demigod-home:lang(pl) .hero-headline h1 > span { font-size:min(8.7vw,13svh,340px); }
+@media (max-width:760px) {
+  .demigod-home:lang(pl) .hero-headline h1 > span { font-size:13cqw; }
+  .demigod-home:lang(pl) .hero-headline h1 > em { font-size:17.9cqw; }
+  .demigod-home:lang(pl) .home-works-title { font-size:22cqw; }
+  .demigod-home.studies:lang(pl) .bio-title:not(.study-cover) h1 { font-size:13vw; }
+}

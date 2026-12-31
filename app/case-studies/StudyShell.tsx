@@ -70,7 +70,7 @@ export default function StudyShell({ header, listing, children, footer }: Props)
   }
 
   return <main className={"demigod-home bio studies" + (detail ? " study-detail" : "")}
-    id="top" lang="en" onClick={navigate}>
+    id="top" onClick={navigate}>
     {header}
     <div ref={index} className="study-index" hidden={detail} data-return={hasRead}>
       <AboutScene studies />

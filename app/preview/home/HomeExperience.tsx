@@ -3,6 +3,7 @@
 import { createContext, useCallback, useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { INTRO_SESSION_COOKIE, INTRO_SESSION_VALUE } from "./intro-session"
+import { guideFirstSwipes } from "./firstSwipe"
 import { useHomeReveal } from "./useHomeReveal"
 
 type IntroPhase = "checking" | "revealing" | "ready"
@@ -50,6 +51,7 @@ export default function HomeExperience({ introEnabled, children }: { introEnable
   const finish = useCallback((played: boolean) => {
     setPhase(played ? "revealing" : "ready")
   }, [])
+  useEffect(() => guideFirstSwipes(content.current!), [])
   useHomeReveal(content, phase !== "checking")
 
   useEffect(() => {

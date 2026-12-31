@@ -107,7 +107,7 @@
 @media (max-width: 640px) {
   .bio-profile { display: block; }
   .bio-profile > div + div h3 { margin-top: 28px; padding-top: 24px; border-top: 1px solid #683fbe; }
-  .bio-title { padding-block: 38px clamp(120px,24svh,240px); }
+  .bio-title { padding-block: 38px 32px; }
   .bio-title h1 { font-size: 13.8vw; }
   .bio-title p { text-shadow: 0 1px 5px #000; }
   .bio-history .home-section-heading h2 { font-size: clamp(12px,3.7vw,16px); }
@@ -160,4 +160,8 @@
 }
 @keyframes bio-rise {
   from { opacity: 0; translate: var(--slide,0px) var(--lift,28px); }
+}
+
+@media (min-width:641px) and (max-width:760px) {
+  .bio:not(.folio,.studies) .bio-title { padding-bottom:32px; }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-export default function Contents({ sections }: { sections: { id: string, title: string }[] }) {
+export default function Contents({ pl, sections }: { pl:boolean, sections: { id: string, title: string }[] }) {
   const [follow, setFollow] = useState(true)
   const [active, setActive] = useState("")
   const [visible, setVisible] = useState(false)
@@ -84,21 +84,21 @@ export default function Contents({ sections }: { sections: { id: string, title: 
   }, [open])
 
   const index = sections.findIndex(section => section.id === active)
-  const label = index < 0 ? "Contents" : String(index + 1).padStart(2, "0") + ". " + sections[index].title
+  const label = index < 0 ? (pl ? "Spis treści" : "Contents") : String(index + 1).padStart(2, "0") + ". " + sections[index].title
   const links = sections.map(({ id, title }) =>
     <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>{title}</a>
   )
 
   return <>
-    <nav ref={nav} className="study-toc" data-follow={follow} aria-label="Table of contents">
-    <div>Contents
-      <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />Follow</label>
+    <nav ref={nav} className="study-toc" data-follow={follow} aria-label={pl ? "Spis treści" : "Table of contents"}>
+    <div>{pl ? "Spis treści" : "Contents"}
+      <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />{pl ? "Śledź" : "Follow"}</label>
     </div>
       {links}
     </nav>
     <div ref={sheet} className="toc-dock bio-card media-frame" data-visible={visible} data-open={open}>
       <button ref={trigger} className="toc-trigger" aria-expanded={open} aria-controls="article-links"
-        aria-label={"Table of contents — " + label}
+        aria-label={(pl ? "Spis treści — " : "Table of contents — ") + label}
         onClick={event => {
           if (!event.detail || event.timeStamp - swipeEnd.current > 100) setOpen(value => !value)
         }}

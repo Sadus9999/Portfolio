@@ -1,4 +1,5 @@
 import { loadGallery } from "@/lib/r2"
+import { isPolish, localize, projectLabel } from "@/lib/portfolio-language"
 import { defaultSiteContent, loadSiteContent } from "@/lib/site-content"
 import { PortfolioContact, PortfolioHeader } from "../preview/home/PortfolioLayout"
 import AboutScene from "../about/AboutScene"
@@ -20,8 +21,9 @@ export default async function Portfolio() {
     local ? defaultSiteContent : loadSiteContent(),
     loadGallery().catch(() => null),
   ])
+  const pl = await isPolish()
   const projects = gallery?.items.filter(item => item.published).sort((a,b) => a.order - b.order)
-  return <main className="demigod-home bio folio" id="top" lang="en">
+  return <main className="demigod-home bio folio" id="top">
     <PortfolioHeader portfolio />
     <AboutScene portfolio />
     <div className="bio-body">
@@ -29,10 +31,10 @@ export default async function Portfolio() {
         <a href="/preview/home#top"><img src="/about/HeroiconsOutlineHome.svg" width="24" height="24" alt="Home" /></a>
         <span>/</span> Portfolio
       </nav>
-      <header className="bio-title"><p>Portfolio</p><h1>Best <em>Works</em></h1></header>
-      {projects?.length ? <Gallery projects={projects} /> :
-        <p role="status">{gallery ? "No published projects yet." : <>Gallery unavailable. <a href="/portfolio">Try again</a></>}</p>}
+      <header className="bio-title"><p>Portfolio</p><h1>{pl ? "Moje" : "Best"} <em>{pl ? "Prace" : "Works"}</em></h1></header>
+      {projects?.length ? <Gallery pl={pl} projects={projects.map(item => ({...item, title:projectLabel(item.title || item.client, pl)}))} /> :
+        <p role="status">{gallery ? (pl ? "Brak opublikowanych prac." : "No published projects yet.") : <>{pl ? "Galeria niedostępna." : "Gallery unavailable."} <a href="/portfolio">{pl ? "Spróbuj ponownie" : "Try again"}</a></>}</p>}
     </div>
-    <PortfolioContact contact={content.contact} />
+    <PortfolioContact contact={localize(content,pl).contact} />
   </main>
 }

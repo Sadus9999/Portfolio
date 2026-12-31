@@ -324,3 +324,11 @@
   .studies .study-cover h1 { font-size:8.4vw; }
   .studies .study-cover { min-height:calc(55svh + var(--header-height)); }
 }
+
+.study-desktop-action { display:contents; }
+.study-mobile-action { display:none; }
+@media (max-width:760px) {
+  .study-desktop-action { display:none; }
+  .study-mobile-action { display:block; margin-top:16px; }
+  .study-list { gap:36px; }
+}

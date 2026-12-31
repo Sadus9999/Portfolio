@@ -1,3 +1,4 @@
+import { isPolish } from "@/lib/portfolio-language"
 import type { Metadata } from "next"
 import "./globals.css"
 
@@ -6,11 +7,11 @@ export const metadata: Metadata = {
   description: "Portfolio gallery administration",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pl">
+    <html lang={await isPolish() ? "pl" : "en"}>
       <body>{children}</body>
     </html>
   )

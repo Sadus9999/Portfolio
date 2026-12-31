@@ -1,3 +1,5 @@
+import LanguageSwitch from "./LanguageSwitch"
+import { isPolish } from "@/lib/portfolio-language"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import ContactScene from "./ContactScene"
@@ -11,10 +13,10 @@ import type { SiteContent } from "@/lib/site-content"
 const wordmark = readFileSync(join(process.cwd(), "public/home/demigod-wordmark.svg"), "utf8")
 const paths = Array.from(wordmark.matchAll(/<path d="([^"]+)"/g), match => match[1])
 
-const highlightPattern = /(6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)/gi
+const highlightPattern = /(6 lat doświadczenia|15 lat w projektowaniu cyfrowym|ograniczonym czasie i budżecie|systemów projektowych|zasady UX|6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)/gi
 export function HighlightedStatement({ value }: { value: string }) {
   return <>{value.split(highlightPattern).map((part, i) =>
-    /^(6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)$/i.test(part)
+    /^(6 lat doświadczenia|15 lat w projektowaniu cyfrowym|ograniczonym czasie i budżecie|systemów projektowych|zasady UX|6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)$/i.test(part)
       ? <strong key={i} className="home-accent">{part}</strong>
       : <span key={i}>{part}</span>
   )}</>
@@ -24,27 +26,30 @@ export function Heading({ children }: { children: React.ReactNode }) {
   return <div className="home-section-heading"><h2 data-reveal="text">{children}</h2><div className="home-divider" data-reveal="line" data-reveal-order={1} /></div>
 }
 
-export function PortfolioHeader({ about = false, studies = false, portfolio = false }: { about?: boolean, studies?: boolean, portfolio?: boolean }) {
+export async function PortfolioHeader({ about = false, studies = false, portfolio = false }: { about?: boolean, studies?: boolean, portfolio?: boolean }) {
+  const pl = await isPolish()
   const home = about || studies || portfolio ? "/preview/home" : ""
   return (
       <header className="home-header">
         <SmoothScroll />
         <HomeLogo href={home + "#top"} />
-        <nav className="home-nav" aria-label="Main navigation">
-          <a href={home + "#top"}><Shine>Home</Shine></a><a href={about ? "#top" : "/about"} aria-current={about ? "page" : undefined}><Shine>About me</Shine></a>
-          <a href="/case-studies" aria-current={studies ? "page" : undefined}><Shine>Case Studies</Shine></a><a href={portfolio ? "#top" : "/portfolio"} aria-current={portfolio ? "page" : undefined}><Shine>Portfolio</Shine></a>
-          <a href="#contact"><Shine>Contact</Shine></a>
+        <nav className="home-nav" aria-label={pl ? "Nawigacja główna" : "Main navigation"}>
+          <a href={home + "#top"}><Shine>{pl ? "Start" : "Home"}</Shine></a><a href={about ? "#top" : "/about"} aria-current={about ? "page" : undefined}><Shine>{pl ? "O mnie" : "About me"}</Shine></a>
+          <a href="/case-studies" aria-current={studies ? "page" : undefined}><Shine>{pl ? "Realizacje" : "Case Studies"}</Shine></a><a href={portfolio ? "#top" : "/portfolio"} aria-current={portfolio ? "page" : undefined}><Shine>Portfolio</Shine></a>
+          <a href="#contact"><Shine>{pl ? "Kontakt" : "Contact"}</Shine></a>
         </nav>
-        <a className="home-pill header-cta" href="#contact"><ButtonLabel>Let&apos;s talk</ButtonLabel></a>
-        <MobileMenu about={about} studies={studies} portfolio={portfolio} />
+        <a className="home-pill header-cta" href="#contact"><ButtonLabel>{pl ? "Porozmawiajmy" : "Let’s talk"}</ButtonLabel></a>
+        <LanguageSwitch pl={pl} />
+        <MobileMenu pl={pl} about={about} studies={studies} portfolio={portfolio} />
       </header>
   )
 }
 
-export function PortfolioContact({ contact }: { contact: SiteContent["contact"] }) {
+export async function PortfolioContact({ contact }: { contact: SiteContent["contact"] }) {
+  const pl = await isPolish()
   return (
-      <ContactScene email={contact.email} eyebrow={contact.eyebrow}
-        heading={<Heading>Contact me</Heading>}
+      <ContactScene pl={pl} email={contact.email} eyebrow={contact.eyebrow}
+        heading={<Heading>{pl ? "Kontakt" : "Contact me"}</Heading>}
         outline={<g id="contact-mark">{paths.map((d, i) => <path key={i} pathLength="1" d={d} />)}</g>}>
           <div className="footer-bottom" data-reveal="text" data-reveal-order={1}>
             <div className="footer-socials">
@@ -56,7 +61,7 @@ export function PortfolioContact({ contact }: { contact: SiteContent["contact"] 
               </a>
               <a href="https://www.behance.net/michalokon" target="_blank" rel="noopener noreferrer">Bē</a>
             </div>
-            <p>© {new Date().getFullYear()} DEMIGOD. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} DEMIGOD. {pl ? "Wszelkie prawa zastrzeżone." : "All rights reserved."}</p>
           </div>
       </ContactScene>
   )
