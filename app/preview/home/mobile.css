@@ -178,3 +178,10 @@
   }
   .home-mobile-nav nav svg { color: #bca3ef; }
 }
+@media (max-width:760px) {
+  .demigod-home:lang(pl) .home-statement {
+    font-size:clamp(19px,5.85vw,30px);
+    line-height:1.5;
+    text-wrap:pretty;
+  }
+}

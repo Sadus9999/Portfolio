@@ -14,12 +14,14 @@ const wordmark = readFileSync(join(process.cwd(), "public/home/demigod-wordmark.
 const paths = Array.from(wordmark.matchAll(/<path d="([^"]+)"/g), match => match[1])
 
 const highlightPattern = /(6 lat doświadczenia|15 lat w projektowaniu cyfrowym|ograniczonym czasie i budżecie|systemów projektowych|zasady UX|6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)/gi
-export function HighlightedStatement({ value }: { value: string }) {
-  return <>{value.split(highlightPattern).map((part, i) =>
-    /^(6 lat doświadczenia|15 lat w projektowaniu cyfrowym|ograniczonym czasie i budżecie|systemów projektowych|zasady UX|6 years of experience|15 years in digital design|limited time and budget|e-commerce|design systems|UX principles)$/i.test(part)
-      ? <strong key={i} className="home-accent">{part}</strong>
-      : <span key={i}>{part}</span>
-  )}</>
+export async function HighlightedStatement({ value }: { value: string }) {
+  const pl = await isPolish()
+  return <>{value.split(highlightPattern).map((part, i) => {
+    const text = pl ? part.replace(/(^| )([aiouwz]) /gi, "$1$2\u00a0") : part
+    return i % 2
+      ? <strong key={i} className="home-accent">{text}</strong>
+      : <span key={i}>{text}</span>
+  })}</>
 }
 
 export function Heading({ children }: { children: React.ReactNode }) {

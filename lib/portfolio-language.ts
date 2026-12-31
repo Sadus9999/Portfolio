@@ -30,7 +30,7 @@ export function localize(content: SiteContent, pl: boolean): SiteContent {
     hero: {...content.hero, eyebrow:"Zmieniam pomysły w", headlineTop:"Skuteczne", headlineBottom:"produkty",
       leftNote:"Dobry wygląd to\ndopiero początek.\nProjektuję po to,\nby wszystko działało\nlepiej.",
       rightNote:"Mniej przeszkód.\nWięcej jasności.\nLepsze doświadczenia.", cta:"Zobacz realizacje"},
-    about: { statement:"Jestem projektantem produktów. Mam ponad 6 lat doświadczenia w UX/UI i ponad 15 lat w projektowaniu cyfrowym. Pomagam zwiększać użyteczność, przejrzystość i konwersję w serwisach internetowych i aplikacjach mobilnych, zwłaszcza przy ograniczonym czasie i budżecie.", cta:"Więcej o mnie" },
+    about: { statement:"Jestem projektantem produktów. Mam ponad 6 lat doświadczenia w UX/UI i ponad 15 lat w projektowaniu cyfrowym. Projektuję strony i aplikacje, które łatwo zrozumieć i obsługiwać. Pomagam zwiększać konwersję nawet przy ograniczonym czasie i budżecie.", cta:"Więcej o mnie" },
     services: content.services.map(s => services[s.id] ? {...s,title:services[s.id][0],description:services[s.id][1]} : s),
     caseStudies: content.caseStudies.map(s => cases[s.id] ? {...s,title:cases[s.id][0],description:cases[s.id][1],
       category:s.category === "UX/UI Design" ? "Projektowanie UX/UI" : s.category,
